@@ -2672,7 +2672,8 @@ function vPoint(){if(!S.draft)loadDraft(new Date().getHours()<6?addD(today(),-1)
   refreshPoint()}
 function waPoint(o){const x=tot({...o,src:'app'}),sp=(e,w)=>` (espèces ${F(N(e))} · Wave/OM ${F(N(w))})`,cr=x.bc?` · à crédit ${F(x.bc)}`:'';
   const E=N(o.ce)+N(o.je)+N(o.be)+N(o.cre),W=N(o.cw)+N(o.jw)+N(o.bw)+N(o.crw);
-  return `Point du ${fdate(o.date)} (Star'Housse)\nCoiffure : ${F(x.c)}${sp(o.ce,o.cw)}\nJeux : ${F(x.j)}${sp(o.je,o.jw)}\nBoissons : ${F(x.k)}${sp(o.be,o.bw).slice(0,-1)}${cr})${N(o.cre)+N(o.crw)?`\nCrédits remboursés : ${F(N(o.cre)+N(o.crw))}${sp(o.cre,o.crw)}`:''}\nTotal : ${F(x.t)}\nEncaissé : espèces ${F(E)} · Wave/OM ${F(W)}\nÀ valider dans l'application.`}
+  const dd=pd(o.date),jl=`${JOURS[dd.getDay()].toLowerCase()} ${dd.getDate()} ${MOIS[dd.getMonth()]} ${dd.getFullYear()}`;
+  return [`*Point du ${jl} (Star'Housse)*`,`Coiffure : ${F(x.c)}${sp(o.ce,o.cw)}`,`Jeux : ${F(x.j)}${sp(o.je,o.jw)}`,`Boissons : ${F(x.k)}${sp(o.be,o.bw).slice(0,-1)}${cr})`,...(N(o.cre)+N(o.crw)?[`Crédits remboursés : ${F(N(o.cre)+N(o.crw))}${sp(o.cre,o.crw)}`]:[]),`Total : ${F(x.t)}`,`Encaissé : espèces ${F(E)} · Wave/OM ${F(W)}`,`*À valider dans l'application.*`].join('\n\n')}
 function hm(ts){const d=new Date(N(ts));return fdate(iso(d))+' à '+pad(d.getHours())+' h '+pad(d.getMinutes())}
 function valRecent(){const lim=Date.now()-7*864e5,L=[];
   for(const k in S.pts){const p=S.pts[k];if(p.valide&&N(p.valideAt)>lim)L.push({at:N(p.valideAt),ok:1,txt:`Point du ${fdate(k)}`,who:p.valideNom})}
