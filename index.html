@@ -336,7 +336,7 @@ function loadDraft(date){const ex=S.pts[date];let ls=null;try{ls=JSON.parse(loca
   S.draft=ls&&(!ex||ls._at>(ex.at||0))?ls:ex?{...blankPoint(date),...ex,bt:{...(ex.bt||{})}}:base}
 function saveLocal(){try{localStorage.setItem('sh_draft_'+S.draft.date,JSON.stringify({...S.draft,_at:Date.now()}))}catch(e){}}
 function locked(){if(isA())return false;const ex=S.pts[S.draft.date];if(!ex)return!!S.archP.find(p=>p.date===S.draft.date);const e=etat({...ex,src:'app'});return e==='valide'||e==='auto'}
-function vPoint(){if(!S.draft)loadDraft(today());const d=S.draft;const L=locked();const ro=L?'readonly':'';
+function vPoint(){if(!S.draft)loadDraft(new Date().getHours()<6?addD(today(),-1):today());const d=S.draft;const L=locked();const ro=L?'readonly':'';
   const f=(id,lab)=>`<div><label for="f_${id}">${lab}</label><input id="f_${id}" inputmode="numeric" value="${esc(d[id])}" ${ro} data-k="${id}"></div>`;
   const ex=S.pts[d.date];const ob=objJour(d.date);
   $('app').innerHTML=`<div class="row"><div style="flex:1 1 200px"><label for="pdate">Jour du point</label><input type="date" id="pdate" value="${d.date}" max="${today()}"></div></div>
@@ -352,7 +352,7 @@ function vPoint(){if(!S.draft)loadDraft(today());const d=S.draft;const L=locked(
    <h4 style="margin-top:16px">Ventes à crédit du jour</h4><div id="pcred"></div>
    ${L?'':`<div class="grid" style="align-items:end"><div><label for="cr_cl">Client</label><input id="cr_cl" autocomplete="off" list="clients"></div>${clientList()}<div><label for="cr_mt">Montant</label><input id="cr_mt" inputmode="numeric"></div><div><button class="ghost" id="cr_add">Ajouter le crédit</button></div></div>`}
   </div></div>
-  <div class="step" data-s="3"><div class="card"><h4>Récapitulatif</h4><div id="precap"></div></div><div class="card"><h4>Caisse du soir</h4><p class="note" id="pexp"></p><div class="grid">${f('caE','Espèces comptées')}${f('caW','Solde Wave / OM')}</div><div id="pcaisse"></div></div>
+  <div class="step" data-s="3"><div class="card"><h4>Récapitulatif</h4><div id="precap"></div></div><div class="card"><h4>Caisse du soir</h4><p class="note" id="pexp"></p><div class="grid">${f('caE','Espèces : tout l\'argent compté dans la caisse')}${f('caW','Wave / OM : solde total affiché sur le compte')}</div><div id="pcaisse"></div></div>
   <div class="card"><label for="f_note">Remarque</label><textarea id="f_note" rows="2" ${ro} data-k="note">${esc(d.note)}</textarea></div>
   <div class="row" style="margin:18px 0 10px">${L?(isA()?'':'<p class="note">Point validé : seuls Arthuro ou VAO peuvent le corriger.</p>'):`<button class="ghost" id="psave">Enregistrer sans envoyer</button><button class="red" id="psend">${isA()?(ex&&etat({...ex,src:'app'})==='attente'?'Valider le point':'Enregistrer et valider'):ex?.statut==='envoye'?'Enregistrer la correction':'Envoyer le point'}</button>`}<span class="status" id="pst"></span></div><div id="pwa"></div></div>
   <div class="row stepnav"><button type="button" class="ghost" id="sprev">‹ Précédent</button><button type="button" id="snext">Suivant ›</button></div>`;
