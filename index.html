@@ -177,8 +177,8 @@ function objJour(date){const m=date.slice(0,7),o=objMois(m);if(!o)return null;co
   const c=N(o.c)/n,j=N(o.j)/n,k=N(o.k)/n*co;return{c,j,k,t:c+j+k}}
 
 /* ---------- navigation ---------- */
-const VIEWS_G=[['accueil','Accueil'],['point','Point du jour'],['credits','Crédits clients'],['depenses','Dépenses'],['stock','Stock et inventaire'],['historique','Historique']];
-const VIEWS_A=[['tableau','Tableau de bord'],['controle','À valider'],['point','Point du jour'],['credits','Crédits clients'],['activite','Activités'],['depenses','Dépenses'],['paie','Paie des salariés'],['stock','Stock et inventaire'],['boissons','Boissons et marges'],['charges','Charges'],['historique','Historique'],['reglages','Réglages']];
+const VIEWS_G=[['accueil','Accueil'],['point','Point du jour'],['credits','Crédits clients'],['depenses','Dépenses'],['paie','Paie des salaires'],['salhist','Historique des salaires'],['stock','Stock et inventaire'],['historique','Historique']];
+const VIEWS_A=[['tableau','Tableau de bord'],['controle','À valider'],['point','Point du jour'],['credits','Crédits clients'],['activite','Activités'],['depenses','Dépenses'],['paie','Paie des salaires'],['salhist','Historique des salaires'],['stock','Stock et inventaire'],['boissons','Boissons et marges'],['charges','Charges'],['historique','Historique'],['reglages','Réglages']];
 const TABS_A=[['tableau','Accueil','home'],['controle','Valider','check'],['point','Point','edit'],['credits','Crédits','users']];
 const TABS_G=[['accueil','Accueil','home'],['point','Point','edit'],['credits','Crédits','users'],['depenses','Dépenses','cash']];
 const ICO={home:'<path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/>',check:'<path d="M4 12l5 5L20 6"/>',edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-4 3-6 6.5-6s6 2 6.5 6"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2 .6 3.3 2.6 3.5 6"/>',cash:'<rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>',more:'<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>'};
@@ -197,12 +197,13 @@ function openMore(rest){let m=$('more');if(!m){m=document.createElement('div');m
   const lb=m.querySelector('.who button');if(lb&&window.shLogout)lb.onclick=window.shLogout}
 matchMedia('(max-width:899px)').addEventListener('change',()=>S.role&&drawNav());
 addEventListener('hashchange',()=>{render()});
-function render(){if(!S.role)return;drawNav();syncEmployes();const v=cur();const fn={activite:vActivite,paie:vPaie,stock:vStock,accueil:vAccueil,tableau:vTableau,boissons:vBoissons,controle:vControle,charges:vCharges,point:vPoint,depenses:vDepenses,credits:vCredits,historique:vHistorique,membres:vMembres,reglages:vReglages}[v];
+function render(){if(!S.role)return;drawNav();syncEmployes();const v=cur();const fn={salhist:vSalHist,activite:vActivite,paie:vPaie,stock:vStock,accueil:vAccueil,tableau:vTableau,boissons:vBoissons,controle:vControle,charges:vCharges,point:vPoint,depenses:vDepenses,credits:vCredits,historique:vHistorique,membres:vMembres,reglages:vReglages}[v];
   if(v==='point'&&document.activeElement&&$('app').contains(document.activeElement)&&$('app').dataset.v==='point'){refreshPoint();return}
   if(v==='depenses'&&$('app').dataset.v==='depenses'&&document.activeElement&&$('dform')?.contains(document.activeElement)){refreshDepList();return}
   if(v==='credits'&&$('app').dataset.v==='credits'&&document.activeElement&&$('app').contains(document.activeElement)&&document.activeElement.tagName!=='BUTTON')return;
   if(v==='membres'&&$('app').dataset.v==='membres')return;
   if(v!=='membres'&&unsubM){unsubM();unsubM=null}
+  if((v==='paie'||v==='salhist')&&$('app').dataset.v===v&&document.activeElement&&$('app').contains(document.activeElement)&&/INPUT|SELECT/.test(document.activeElement.tagName))return;
   if(v==='stock'&&$('app').dataset.v==='stock'&&document.activeElement&&$('app').contains(document.activeElement)&&document.activeElement.tagName==='INPUT')return;
   if(v==='activite'&&$('app').dataset.v==='activite'&&document.activeElement?.type==='date')return;
   if(v==='reglages'&&$('app').dataset.v==='reglages'&&document.activeElement&&$('app').contains(document.activeElement))return;
@@ -391,11 +392,11 @@ async function savePoint(send){const d=S.draft,st=$('pst');const ex=S.pts[d.date
 
 /* ---------- DÉPENSES ---------- */
 function vDepenses(){const d=S.dDraft||(S.dDraft={date:today(),lib:'',mt:'',sens:'out',cat:'Approvisionnement boissons',act:"Star'Kima",mode:'esp',note:'',lignes:[]});
-  $('app').innerHTML=`<h2>Dépenses et mouvements d'argent</h2><p class="lead">${isA()?'Les dépenses que vous saisissez sont validées directement. Celles de Landry attendent votre accord.':'Chaque dépense doit être validée par Arthuro ou VAO avant d\'être faite. Tant qu\'elle n\'est pas validée, elle ne compte pas dans la caisse.'} Pour un achat de boissons, détaillez les casiers : le stock se calcule tout seul.</p>
+  $('app').innerHTML=`<h2>Dépenses et mouvements d'argent</h2><p class="lead">Les salaires et avances se paient dans <a class="go" href="#paie">Paie des salaires ›</a><br>${isA()?'Les dépenses que vous saisissez sont validées directement. Celles de Landry attendent votre accord.':'Chaque dépense doit être validée par Arthuro ou VAO avant d\'être faite. Tant qu\'elle n\'est pas validée, elle ne compte pas dans la caisse.'} Pour un achat de boissons, détaillez les casiers : le stock se calcule tout seul.</p>
   <form id="dform" class="card" autocomplete="off"><div class="grid">
    <div><label for="d_date">Date</label><input type="date" id="d_date" value="${d.date}" max="${today()}"></div>
    <div><label for="d_sens">Type</label><select id="d_sens">${Object.entries(SENS).map(([k,v])=>`<option value="${k}" ${d.sens===k?'selected':''}>${v}</option>`).join('')}</select></div>
-   <div><label for="d_cat">Catégorie</label><select id="d_cat">${CATS.map(c=>`<option ${d.cat===c?'selected':''}>${esc(c)}</option>`).join('')}</select></div>
+   <div><label for="d_cat">Catégorie</label><select id="d_cat">${CATS.filter(c=>c!=='Salaires').map(c=>`<option ${d.cat===c?'selected':''}>${esc(c)}</option>`).join('')}</select></div>
    <div><label for="d_act">Activité</label><select id="d_act">${[...Object.values(ACTS),'Commun'].map(a=>`<option ${d.act===a?'selected':''}>${esc(a)}</option>`).join('')}</select></div>
    <div><label for="d_lib">Libellé</label><input id="d_lib" value="${esc(d.lib)}" placeholder="ex. Recharge compteur"></div>
    <div><label for="d_mt">Montant (F)</label><input id="d_mt" inputmode="numeric" value="${esc(d.mt)}"></div>
@@ -484,6 +485,9 @@ function theo(base,to){const{a,v}=mouvements(base.date,to);const r={};for(const 
 function nextMonday(t){const d=pd(t);const k=(8-d.getDay())%7;d.setDate(d.getDate()+k);return iso(d)}
 function mondays(m){let n=0;for(let d=1;d<=dim(m);d++)if(pd(m+'-'+pad(d)).getDay()===1)n++;return n}
 function salDeps(){return depenses().filter(d=>(d.cat==='Salaires')&&(!d.sens||d.sens==='out'))}
+const PER0={h161:'2026-11'};
+function salPer(d){if(d.periode)return d.periode;if(PER0[d.id])return PER0[d.id];const n=norm(salOf(d)),s=(S.priv?.salaries||[]).find(x=>norm(x.nom)===n);if(n==='melissa'||s?.rythme==='semaine')return 'sem:'+d.date;const av=d.ptype?d.ptype==='avance':/avance/i.test(d.lib||'');return av?d.date.slice(0,7):addM(d.date.slice(0,7),-1)}
+const perLab=p=>p.startsWith('sem:')?'la semaine du '+fdate(p.slice(4)):mlab(p);
 function salOf(d){if(d.salarie)return d.salarie;const l=norm(d.lib+' '+(d.note||''));return employes().find(n=>l.includes(norm(n)))||''}
 // Point de départ de la paie (MONGA 18/12) : salaires soldés jusqu'à octobre ; Ismaël soldé pour novembre ; Mélissa à jour au 17/12.
 const SOLDE0={landry:{p:'2026-10',d:'2026-11-06'},abou:{p:'2026-10',d:'2026-11-06'},ismael:{p:'2026-11',d:'2026-12-17'},melissa:{p:'2026-12-17',d:'2026-12-17'}};
@@ -557,12 +561,43 @@ function vActivite(){const m=S.month||today().slice(0,7);const t=today();const l
 /* ---------- PAIE ---------- */
 function vPaie(){const m=S.month||today().slice(0,7);const L=paie(m);const R=L.reduce((s,x)=>s+Math.max(0,x.reste),0);const t=today();
   const lab=x=>x.rythme==='semaine'?(x.mois.length?`${x.mois.length} lundi${x.mois.length>1?'s':''} depuis le ${fdate(x.so.p)}`:`à jour au ${fdate(x.so.p)}`):(x.mois.length?x.mois.map(k=>MOIS[Number(k.slice(5))-1]).join(', '):`soldé jusqu'à ${mlab(x.so.p)}`);
+  if(!isA()){$('app').innerHTML=`<h2>Paie des salaires</h2><p class="lead">Saisissez ici chaque salaire ou avance à payer. Arthuro ou VAO valident la demande, puis vous payez. L'historique complet est dans Plus › Historique des salaires.</p>${payForm()}`;bindPayForm([]);return}
   $('app').innerHTML=monthSel()+`<h2>${R?`${F(R)} de salaires restent à payer`:`Salaires : tout est payé`}</h2><p class="lead">Situation à fin ${mlab(m)}${m===t.slice(0,7)?' (au '+fdate(t)+')':''}. Chaque salaire mensuel se paie au plus tard le 05 du mois suivant : ${m>=t.slice(0,7)?`celui de ${MOIS[Number(t.slice(5,7))-1]} n'est donc pas encore compté ;`:''} Mélissa est payée chaque lundi. Les avances et les paiements enregistrés comme dépenses « Salaires » (validées) sont déduits.</p>
   ${L.length?`<table><thead><tr><th>Salarié</th><th class="n">Reste à payer</th></tr></thead><tbody>${L.map(x=>`<tr><td><b>${esc(x.nom)}</b> <small class="note">${esc(x.poste)}</small><br><small class="note">Dû : ${lab(x)} = ${F(x.du)}${x.av?` · avances ${F(x.av)}`:''}${x.sa?` · versé ${F(x.sa)}`:''}${x.wait?` · <span class="pill">${F0(x.wait)} à valider</span>`:''}</small>${isA()&&x.reste<=0&&x.du>0?'':''}${isA()?`<div class="row" style="margin-top:6px"><button class="ghost sm" data-sold="${x.i}">Marquer soldé à ce jour</button></div>`:''}</td><td class="n ${x.reste>0?'neg':''}"><b>${F0(x.reste)}</b></td></tr>`).join('')}<tr class="tot"><td>Total</td><td class="n">${F0(L.reduce((s,x)=>s+x.reste,0))}</td></tr></tbody></table>`:'<p class="note">Ajoutez les salariés dans Réglages.</p>'}
+  ${payForm()}
   <p class="note">« Marquer soldé » arrête le compte à aujourd'hui : plus rien n'est dû jusqu'au mois précédent (ou jusqu'à ce jour pour un paiement à la semaine).</p><span class="status" id="pst2"></span>`;bindMonth();
   $('app').querySelectorAll('[data-sold]').forEach(b=>b.onclick=async()=>{if(b.dataset.ok!=='1'){b.dataset.ok='1';b.textContent='Confirmer : tout est payé';return}
     const priv=JSON.parse(JSON.stringify(S.priv));const s=priv.salaries.filter(x=>x.nom)[b.dataset.sold];s.solde={p:s.rythme==='semaine'?t:addM(t.slice(0,7),-1),d:t};
-    try{await db.doc('prive/params').set(priv);$('pst2').textContent=s.nom+' : compte soldé.'}catch(e){$('pst2').textContent="Échec de l'enregistrement."}})}
+    try{await db.doc('prive/params').set(priv);$('pst2').textContent=s.nom+' : compte soldé.'}catch(e){$('pst2').textContent="Échec de l'enregistrement."}});bindPayForm(L)}
+function payWait(){return salDeps().filter(d=>d.src==='app'&&d.statut==='demande').sort((a,b)=>a.date<b.date?-1:1)}
+function payForm(){const E=employes(),t=today(),f=S.payF||(S.payF={sal:E[0]||'',typ:'salaire',per:addM(t.slice(0,7),-1),mt:'',mode:'esp',date:t});if(!f.sal&&E.length)f.sal=E[0];const W=payWait();
+  return `<h3>${isA()?'Enregistrer un paiement':'Demander un paiement de salaire'}</h3><p class="note">${isA()?'Un paiement saisi par un associé est validé directement.':'Votre demande doit être validée par Arthuro ou VAO avant de payer. Elle compte dans la caisse une fois validée.'}</p>
+  <form id="payf" class="card" autocomplete="off"><div class="grid" style="align-items:end">
+   <div><label for="pf_s">Salarié</label><select id="pf_s">${E.map(n=>`<option ${n===f.sal?'selected':''}>${esc(n)}</option>`).join('')}</select></div>
+   <div><label for="pf_t">Nature</label><select id="pf_t"><option value="salaire" ${f.typ==='salaire'?'selected':''}>Salaire</option><option value="avance" ${f.typ==='avance'?'selected':''}>Avance sur salaire</option></select></div>
+   <div><label for="pf_p">Mois concerné</label><input type="month" id="pf_p" value="${f.per}"></div>
+   <div><label for="pf_m">Montant (F)</label><input id="pf_m" inputmode="numeric" value="${esc(f.mt)}"></div>
+   <div><label for="pf_o">Payé par</label><select id="pf_o"><option value="esp" ${f.mode==='esp'?'selected':''}>Espèces</option><option value="wave" ${f.mode==='wave'?'selected':''}>Wave / Orange Money</option></select></div>
+   <div><label for="pf_d">Date du paiement</label><input type="date" id="pf_d" value="${f.date}" max="${t}"></div></div>
+   <div class="row" style="margin-top:14px"><button class="red" type="submit" id="pf_go">${isA()?'Enregistrer le paiement':'Demander la validation'}</button><span class="status" id="pf_st">${S.paymsg&&Date.now()-S.paymsgAt<20000?S.paymsg:''}</span></div></form>
+  ${W.length?`<h3 style="border-color:var(--red)">${W.length} paiement${W.length>1?'s':''} en attente de validation</h3><div id="paywait"><table><tbody>${W.map(d=>`<tr><td><b>${esc(salOf(d))}</b> · ${d.ptype==='avance'?'avance':'salaire'} de ${esc(perLab(salPer(d)))}<br><small class="note">demandé pour le ${fdate(d.date)} · ${d.mode==='wave'?'Wave':'espèces'}</small><div class="row" style="margin-top:6px">${isA()?`<button class="sm" data-dv="${esc(d.id)}" data-s="validee">Valider</button><button class="sm ghost" data-dv="${esc(d.id)}" data-s="refusee">Refuser</button>`:`<button class="ghost sm" data-prm="${esc(d.id)}">Annuler</button>`}</div></td><td class="n"><b>${F0(N(d.mt))}</b></td></tr>`).join('')}</tbody></table></div>`:''}`}
+function bindPayForm(L){const f=S.payF;if(!$('payf'))return;const fill=()=>{if(!isA()||f.typ!=='salaire')return;const x=(L||[]).find(y=>norm(y.nom)===norm(f.sal));if(x&&x.reste>0&&!f.mt){$('pf_m').value=x.reste}};
+  const b=(id,k)=>$(id).oninput=$(id).onchange=e=>{f[k]=e.target.value;if(k==='typ'){f.per=f.typ==='avance'?today().slice(0,7):addM(today().slice(0,7),-1);$('pf_p').value=f.per}if(k==='sal'||k==='typ'){f.mt='';$('pf_m').value='';fill()}};
+  b('pf_s','sal');b('pf_t','typ');b('pf_p','per');b('pf_m','mt');b('pf_o','mode');b('pf_d','date');fill();
+  $('paywait')&&bindDepVal($('paywait'));$('app').querySelectorAll('[data-prm]').forEach(x=>x.onclick=async()=>{if(x.dataset.ok!=='1'){x.dataset.ok='1';x.textContent='Confirmer';return}try{await db.doc('depenses/'+x.dataset.prm).delete()}catch(e){x.textContent='Échec'}});
+  $('payf').onsubmit=async e=>{e.preventDefault();const st=$('pf_st');f.mt=$('pf_m').value;if(!f.sal){st.textContent='Choisissez le salarié.';return}if(!N(f.mt)){st.textContent='Indiquez le montant.';return}
+    const out={date:f.date||today(),lib:(f.typ==='avance'?'Avance ':'Salaire ')+f.sal+' ('+mlab(f.per)+')',mt:N(f.mt),sens:'out',cat:'Salaires',act:'Commun',mode:f.mode,note:'',photo:'',salarie:f.sal,ptype:f.typ,periode:f.per,by:S.uid||'',at:Date.now(),statut:isA()?'validee':'demande'};if(isA()){out.valideBy=S.uid||'';out.valideAt=out.at}
+    $('pf_go').disabled=true;st.textContent='Enregistrement…';
+    try{await db.doc('depenses/'+nid()).set(out);S.payF=null;S.paymsgAt=Date.now();S.paymsg=isA()?'Paiement enregistré.':`Demande envoyée : payez seulement après validation. <a class="go" href="${waLink(`Demande de paiement Star'Housse : ${out.lib}, ${F(out.mt)}. À valider dans l'application (Paie des salaires).`)}" target="_blank" rel="noopener">Prévenir sur WhatsApp ›</a>`;$('app').dataset.v='';render()}
+    catch(err){$('pf_go').disabled=false;st.textContent="Le paiement n'a pas été enregistré. Réessayez."}}}
+function vSalHist(){const H=S.shf||(S.shf={sal:'',from:'2026-08-01',to:today()});const E=[...new Set([...employes(),...salDeps().map(salOf).filter(Boolean)])];
+  const rows=salDeps().filter(d=>d.statut!=='refusee'&&d.statut!=='demande'&&d.date>=H.from&&d.date<=H.to&&(!H.sal||norm(salOf(d))===norm(H.sal))).sort((a,b)=>a.date<b.date?1:-1);
+  const by={};for(const d of rows){const k=salOf(d)||'Non précisé';by[k]=(by[k]||0)+N(d.mt)}const T=rows.reduce((s,d)=>s+N(d.mt),0);
+  $('app').innerHTML=`<h2>Historique des salaires payés : ${F(T)}</h2><p class="lead">Chaque paiement validé, avec sa date et le mois (ou la semaine) qu'il paie. Les paiements anciens repris du cahier ont un mois déduit : salaire payé début de mois = mois précédent.</p>
+  <div class="row" style="align-items:end"><div><label for="sh_s">Salarié</label><select id="sh_s"><option value="">Tous</option>${E.map(n=>`<option ${n===H.sal?'selected':''}>${esc(n)}</option>`).join('')}</select></div><div><label for="sh_f">Du</label><input type="date" id="sh_f" value="${H.from}"></div><div><label for="sh_t">Au</label><input type="date" id="sh_t" value="${H.to}"></div></div>
+  ${rows.length?`<table style="margin-top:12px"><thead><tr><th>Paiement</th><th class="n">Montant</th></tr></thead><tbody>${rows.map(d=>`<tr><td><b>${esc(salOf(d)||'Non précisé')}</b> · ${(d.ptype?d.ptype==='avance':/avance/i.test(d.lib||''))?'avance':'salaire'} de ${esc(perLab(salPer(d)))}<br><small class="note">payé le ${fdate(d.date)} · ${d.mode==='wave'?'Wave':'espèces'}${d.src==='app'?'':' · cahier'}</small></td><td class="n">${F0(N(d.mt))}</td></tr>`).join('')}</tbody></table>
+  <h3>Total par salarié</h3><table><tbody>${Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<tr><td>${esc(k)}</td><td class="n">${F0(v)}</td></tr>`).join('')}<tr class="tot"><td>Total</td><td class="n">${F0(T)}</td></tr></tbody></table>`:'<p class="note">Aucun paiement sur cette période.</p>'}`;
+  $('sh_s').onchange=e=>{H.sal=e.target.value;$('app').dataset.v='';render()};$('sh_f').onchange=e=>{H.from=e.target.value||'2026-08-01';$('app').dataset.v='';render()};$('sh_t').onchange=e=>{H.to=e.target.value||today();$('app').dataset.v='';render()}}
 
 /* ---------- STOCK ---------- */
 function vStock(){const t=today();const I=invs();const last=I[I.length-1];const prev=I.length>1?I[I.length-2]:null;const nm=nextMonday(t);
