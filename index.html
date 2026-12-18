@@ -86,6 +86,7 @@ button.red{background:var(--red);border-color:var(--red);color:#fff}
 button.sm{min-height:36px;padding:4px 10px;font-size:14px}
 button:disabled{opacity:.45;cursor:default}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.invin{width:80px;text-align:right}table.inv td{padding:4px 6px}
 .bottles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(230px,100%),1fr));gap:8px}
 .bt{display:grid;grid-template-columns:minmax(0,1fr) 44px 56px 44px;gap:4px;align-items:center;border:1px solid var(--line);border-radius:6px;padding:6px 6px 6px 10px}
 .bt input{text-align:center;padding:6px 2px}
@@ -178,8 +179,8 @@ function objJour(date){const m=date.slice(0,7),o=objMois(m);if(!o)return null;co
   const c=N(o.c)/n,j=N(o.j)/n,k=N(o.k)/n*co;return{c,j,k,t:c+j+k}}
 
 /* ---------- navigation ---------- */
-const VIEWS_G=[['accueil','Accueil'],['point','Point du jour'],['credits','Crédits clients'],['depenses','Dépenses'],['paie','Paie des salaires'],['salhist','Historique des salaires'],['stock','Stock et inventaire'],['historique','Historique']];
-const VIEWS_A=[['tableau','Tableau de bord'],['controle','À valider'],['point','Point du jour'],['credits','Crédits clients'],['activite','Activités'],['depenses','Dépenses'],['paie','Paie des salaires'],['salhist','Historique des salaires'],['stock','Stock et inventaire'],['boissons','Boissons et marges'],['charges','Charges'],['historique','Historique'],['reglages','Réglages']];
+const VIEWS_G=[['accueil','Accueil'],['point','Point du jour'],['credits','Crédits clients'],['depenses','Dépenses'],['paie','Paie des salaires'],['salhist','Historique des salaires'],['appro','Appro boissons'],['inventaire','Inventaire du soir'],['stock','Stock disponible'],['historique','Historique']];
+const VIEWS_A=[['tableau','Tableau de bord'],['controle','À valider'],['point','Point du jour'],['credits','Crédits clients'],['activite','Activités'],['depenses','Dépenses'],['paie','Paie des salaires'],['salhist','Historique des salaires'],['appro','Appro boissons'],['inventaire','Inventaire du soir'],['stock','Stock disponible'],['boissons','Boissons et marges'],['charges','Charges'],['historique','Historique'],['reglages','Réglages']];
 const TABS_A=[['tableau','Accueil','home'],['controle','Valider','check'],['point','Point','edit'],['credits','Crédits','users']];
 const TABS_G=[['accueil','Accueil','home'],['point','Point','edit'],['credits','Crédits','users'],['depenses','Dépenses','cash']];
 const ICO={home:'<path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/>',check:'<path d="M4 12l5 5L20 6"/>',edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-4 3-6 6.5-6s6 2 6.5 6"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2 .6 3.3 2.6 3.5 6"/>',cash:'<rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>',more:'<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>'};
@@ -198,7 +199,7 @@ function openMore(rest){let m=$('more');if(!m){m=document.createElement('div');m
   const lb=m.querySelector('.who button');if(lb&&window.shLogout)lb.onclick=window.shLogout}
 matchMedia('(max-width:899px)').addEventListener('change',()=>S.role&&drawNav());
 addEventListener('hashchange',()=>{render()});
-function render(){if(!S.role)return;drawNav();syncEmployes();const v=cur();const fn={salhist:vSalHist,activite:vActivite,paie:vPaie,stock:vStock,accueil:vAccueil,tableau:vTableau,boissons:vBoissons,controle:vControle,charges:vCharges,point:vPoint,depenses:vDepenses,credits:vCredits,historique:vHistorique,membres:vMembres,reglages:vReglages}[v];
+function render(){if(!S.role)return;drawNav();syncEmployes();const v=cur();const fn={salhist:vSalHist,activite:vActivite,paie:vPaie,stock:vStock,appro:vAppro,inventaire:vInventaire,accueil:vAccueil,tableau:vTableau,boissons:vBoissons,controle:vControle,charges:vCharges,point:vPoint,depenses:vDepenses,credits:vCredits,historique:vHistorique,membres:vMembres,reglages:vReglages}[v];
   if(v==='point'&&document.activeElement&&$('app').contains(document.activeElement)&&$('app').dataset.v==='point'){refreshPoint();return}
   if(v==='depenses'&&$('app').dataset.v==='depenses'&&document.activeElement&&$('dform')?.contains(document.activeElement)){refreshDepList();return}
   if(v==='credits'&&$('app').dataset.v==='credits'&&document.activeElement&&$('app').contains(document.activeElement)&&document.activeElement.tagName!=='BUTTON')return;
@@ -248,8 +249,8 @@ function heroA(){const so=solde();const wp=Object.entries(S.pts).filter(([,p])=>
 function vAccueil(){const t=today(),m=t.slice(0,7),st=monthStats(m),o=objMois(m),el=elapsed(m)||1,nd=dim(m);const objPro=o?N(o.t)*el/nd:0;const p=points()[t];const e=etat(p);
   const L=creditsList();const by={};for(const c of L){const r=credRest(c);if(r<=0)continue;const k=norm(c.client);(by[k]||(by[k]={nom:String(c.client||'?').trim(),rest:0,old:c.date})).rest+=r;if(c.date<by[k].old)by[k].old=c.date}
   const cl=Object.values(by).sort((a,b)=>b.rest-a.rest),R=cl.reduce((s,g)=>s+g.rest,0);const r=objPro?st.t/objPro:0;
-  const mine=Object.entries(S.deps).map(([id,x])=>({...x,id})).filter(x=>x.by===S.uid||!S.uid).sort((a,b)=>N(b.at)-N(a.at)).slice(0,5);const lundi=pd(t).getDay()===1&&!S.inv?.[t];
-  $('app').innerHTML=`<h2>Bonjour !</h2><p class="lead">${fdate(t)} · point du jour : ${pill(e)}${e==='absent'||e==='brouillon'?` <a class="go" href="#point">Saisir le point ›</a>`:''}</p>${lundi?`<div class="check bad"><b>C'est lundi : inventaire des boissons à faire ce soir.</b> <a class="go" href="#stock">Faire l'inventaire ›</a></div>`:''}${!Object.keys(S.inv||{}).length?`<div class="check bad"><b>Premier inventaire des boissons à faire.</b> <a class="go" href="#stock">Commencer ›</a></div>`:''}
+  const mine=Object.entries(S.deps).map(([id,x])=>({...x,id})).filter(x=>x.by===S.uid||!S.uid).sort((a,b)=>N(b.at)-N(a.at)).slice(0,5);const lundi=false;
+  $('app').innerHTML=`<h2>Bonjour !</h2><p class="lead">${fdate(t)} · point du jour : ${pill(e)}${e==='absent'||e==='brouillon'?` <a class="go" href="#point">Saisir le point ›</a>`:''}</p>${lundi?`<div class="check bad"><b>C'est lundi : inventaire des boissons à faire ce soir.</b> <a class="go" href="#stock">Faire l'inventaire ›</a></div>`:''}${!Object.keys(S.inv||{}).length?`<div class="check bad"><b>Premier inventaire des boissons à faire.</b> <a class="go" href="#inventaire">Commencer ›</a></div>`:''}
   ${valRecent()}<div class="hero">${caisseTile()}<div class="tile ${R?'r':'g'}"><span class="lab">Crédits clients à récupérer</span><b class="big">${F(R)}</b><div class="sub">${cl.length} client${cl.length>1?'s':''}</div>${cl.length?`<ul>${cl.slice(0,6).map(g=>`<li><span>${esc(g.nom)} <small class="note">depuis ${Math.round((pd(t)-pd(g.old))/864e5)} j</small></span><b>${F(g.rest)}</b></li>`).join('')}</ul>`:''}<a class="go" href="#credits">Gérer les crédits ›</a></div>${''}
   <div class="tile ${o?(st.t>=objPro?'g':'r'):''}"><span class="lab">${esc(mlab(m))} face à l'objectif</span><b class="big">${F(st.t)}</b><div class="sub">${o?`<span>objectif à date <b>${F(objPro)}</b></span><span class="${st.t>=objPro?'pos':'neg'}"><b>${st.t>=objPro?'+':''}${F(st.t-objPro)}</b></span>`:'Pas d\'objectif saisi pour ce mois.'}</div>
    ${o?`<div class="bar" style="margin-top:10px"><i style="width:${Math.min(100,r*100)}%;background:${r>=1?'var(--ok)':'var(--red)'}"></i></div><small class="note">${pct(r)} de l'objectif à date · objectif du mois ${F(N(o.t))}</small>
@@ -296,7 +297,7 @@ function vBoissons(){const m=S.month||today().slice(0,7);const P=points();const 
   <h3>Stock estimé</h3>${stock.length?`<div class="scroll"><table class="stack"><thead><tr><th>Boisson</th><th class="n">Achetées</th><th class="n">Vendues</th><th class="n">Reste estimé</th></tr></thead><tbody>${stock.map(s=>`<tr><td>${esc(s.nom)}</td><td class="n">${F0(s.a)}</td><td class="n">${F0(s.v)}</td><td class="n ${s.r<0?'neg':''}">${F0(s.r)}</td></tr>`).join('')}</tbody></table></div><p class="note">Depuis le premier achat saisi avec le détail des casiers. Un reste négatif veut dire un achat non saisi ou une erreur de comptage.</p>`:'<p class="note">Le stock se calculera quand Landry saisira les achats avec le détail des casiers.</p>'}`;
   bindMonth()}
 function stockEstime(){const cost=S.priv?.couts||{};const deps=depsOk().filter(d=>d.lignes&&d.lignes.length);if(!deps.length)return[];const start=deps.map(d=>d.date).sort()[0];const a={},v={};
-  for(const d of deps)for(const l of d.lignes){const pc=N(cost[l.nom]?.pc)||N(l.pc)||12;a[l.nom]=(a[l.nom]||0)+N(l.casiers)*pc}
+  for(const d of deps)for(const l of d.lignes){a[l.nom]=(a[l.nom]||0)+lineBt(l)}
   const P=points();for(const k in P){if(k<start||!P[k].bt)continue;for(const n in P[k].bt)v[n]=(v[n]||0)+N(P[k].bt[n])}
   return prix().map(b=>({nom:b.nom,a:a[b.nom]||0,v:v[b.nom]||0,r:(a[b.nom]||0)-(v[b.nom]||0)})).filter(s=>s.a||s.v)}
 
@@ -346,9 +347,9 @@ function vPoint(){if(!S.draft)loadDraft(new Date().getHours()<6?addD(today(),-1)
   <ol class="steps" id="psteps">${PSTEPS.map((t,i)=>`<li><button type="button" data-st="${i}">${i+1}. ${t}</button></li>`).join('')}</ol>
   <div class="step" data-s="0"><div class="card"><h4><i class="dot" style="background:${COL.c}"></i>Star'Coiffure</h4><div class="grid">${f('ce','Espèces')}${f('cw','Wave / Orange Money')}</div></div></div>
   <div class="step" data-s="1"><div class="card"><h4><i class="dot" style="background:${COL.j}"></i>Star'Game</h4><div class="grid">${f('je','Espèces')}${f('jw','Wave / Orange Money')}</div></div></div>
-  <div class="step" data-s="2"><div class="card"><h4><i class="dot" style="background:${COL.k}"></i>Star'Kima : bouteilles vendues</h4>
-   <div class="bottles">${prix().map((b,i)=>`<div class="bt"><div>${esc(b.nom)}<small>${F(N(b.prix))}</small></div><button class="ghost" data-m="${i}" ${L?'disabled':''} aria-label="Une ${esc(b.nom)} de moins">−</button><input id="b_${i}" inputmode="numeric" value="${esc(d.bt?.[b.nom]??'')}" ${ro} data-b="${esc(b.nom)}" aria-label="${esc(b.nom)}"><button class="ghost" data-p="${i}" ${L?'disabled':''} aria-label="Une ${esc(b.nom)} de plus">+</button></div>`).join('')}</div>
-   <div class="grid" style="margin-top:10px">${f('lots','Lots « 3 pour 2 000 » vendus')}${f('be','Argent boisson en espèces')}${f('bw','Argent boisson par Wave / OM')}${f('man','Manquant constaté (F)')}</div>
+  <div class="step" data-s="2"><div class="card"><h4><i class="dot" style="background:${COL.k}"></i>Star'Kima : inventaire du soir</h4>
+   <div id="pinv"></div>
+   <div class="grid" style="margin-top:10px">${f('lots','Lots « 3 pour 2 000 » vendus')}${f('bw','Argent boisson reçu par Wave / OM')}<div id="pbe"></div>${f('man','Manquant constaté (F)')}</div>
    <div id="pcheck"></div>
    <h4 style="margin-top:16px">Ventes à crédit du jour</h4><div id="pcred"></div>
    ${L?'':`<div class="grid" style="align-items:end"><div><label for="cr_cl">Client</label><input id="cr_cl" autocomplete="off" list="clients"></div>${clientList()}<div><label for="cr_mt">Montant</label><input id="cr_mt" inputmode="numeric"></div><div><button class="ghost" id="cr_add">Ajouter le crédit</button></div></div>`}
@@ -361,8 +362,8 @@ function vPoint(){if(!S.draft)loadDraft(new Date().getHours()<6?addD(today(),-1)
   $('app').querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>go(Number(b.dataset.st)));$('sprev').onclick=()=>{go(S.pstep-1);scrollTo(0,0)};$('snext').onclick=()=>{go(S.pstep+1);scrollTo(0,0)};go(S.pstep||0);
   $('pdate').onchange=e=>{if(!e.target.value)return;loadDraft(e.target.value);vPoint()};
   $('app').querySelectorAll('[data-k]').forEach(el=>el.oninput=()=>{d[el.dataset.k]=el.value;saveLocal();refreshPoint()});
-  $('app').querySelectorAll('[data-b]').forEach(el=>el.oninput=()=>{d.bt[el.dataset.b]=el.value;saveLocal();refreshPoint()});
-  $('app').querySelectorAll('[data-p],[data-m]').forEach(el=>el.onclick=()=>{const i=el.dataset.p??el.dataset.m,b=prix()[i].nom,inp=$('b_'+i);const v=Math.max(0,N(inp.value)+(el.dataset.p!==undefined?1:-1));inp.value=v||'';d.bt[b]=inp.value;saveLocal();refreshPoint()});
+  if(!d.rest){const iv=S.inv?.[d.date];d.rest=iv?Object.fromEntries(Object.entries(iv.bt||{}).map(([k,v])=>[k,String(v)])):{}}
+  invForm($('pinv'),d.date,d.rest,L,()=>{saveLocal();refreshPoint()});
   $('cr_add')&&($('cr_add').onclick=addCredit);$('psave')&&($('psave').onclick=()=>savePoint(false));$('psend')&&($('psend').onclick=()=>savePoint(true));
   if(S.pwa&&S.pwa.date===d.date&&!['valide','auto'].includes(etat(S.pts[d.date]?{...S.pts[d.date],src:'app'}:null)))$('pwa').innerHTML=`<p><a class="go" href="${waLink(S.pwa.txt)}" target="_blank" rel="noopener">Prévenir le groupe WhatsApp ›</a></p>`;
   refreshPoint()}
@@ -378,13 +379,16 @@ function valRecent(){const lim=Date.now()-7*864e5,L=[];
 function myName(){return (window.shName&&window.shName())||'un associé'}
 function waLink(t){return 'https://wa.me/?text='+encodeURIComponent(t)}
 const PSTEPS=['Coiffure','Jeux','Boissons','Récap'];
-function refreshPoint(){const d=S.draft;if(!d||!$('ptitle'))return;const p={...d,src:'app'};const x=tot(p);
+function applyInv(d){const r=ventes(d.date,d.rest);d.auto=!!r;if(r){d.bt=r.bt;const x0=tot({...d,be:0,src:'app'});const th=btTheo(r.bt,d.lots);d.be=String(Math.max(0,th-N(d.bw)-x0.bc))}return r}
+function refreshPoint(){const d=S.draft;if(!d||!$('ptitle'))return;const r=$('pinv')?applyInv(d):null;const p={...d,src:'app'};const x=tot(p);
+  if($('pbe'))$('pbe').innerHTML=r?`<label>Argent boisson en espèces (calculé)</label><div class="kpi"><b style="font-size:22px">${F(N(d.be))}</b></div>`:`<label for="f_be">Argent boisson en espèces</label><input id="f_be" inputmode="numeric" value="${esc(d.be)}" data-k="be" ${locked()?'readonly':''}>`;
+  if(!r&&$('f_be'))$('f_be').oninput=e=>{d.be=e.target.value;saveLocal();refreshPoint.t&&clearTimeout(refreshPoint.t);refreshPoint.t=setTimeout(()=>{const pos=e.target.selectionStart;refreshPoint();const n=$('f_be');if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(_){}}},500)};
   $('precap')&&($('precap').innerHTML=`<table><tbody>${[['c',N(d.ce),N(d.cw),0],['j',N(d.je),N(d.jw),0],['k',N(d.be),N(d.bw),x.bc]].map(([a,e,w,c])=>`<tr><td><i class="dot" style="background:${COL[a]}"></i> ${ACTS[a]}</td><td class="n">${F0(e+w+c)}</td><td class="note">espèces ${F0(e)} · Wave ${F0(w)}${c?' · crédit '+F0(c):''}</td></tr>`).join('')}<tr class="tot"><td>Total</td><td class="n">${F0(x.t)}</td><td></td></tr></tbody></table>`);const ex=S.pts[d.date];const arch=S.archP.find(q=>q.date===d.date);
   $('ptitle').textContent=`${fdate(d.date)} : ${F(x.t)} de recettes`;
   const e=ex?etat({...ex,src:'app'}):null;$('pstate').textContent=!ex?(arch?'Jour repris de l\'historique (cahier et WhatsApp).':'Nouveau point.'):e==='brouillon'?'Brouillon enregistré, pas encore envoyé.':e==='attente'?`Envoyé, en attente de validation par Arthuro ou VAO. Validation automatique dans ${hLeft(ex)} h. ${isA()?'':'Vous pouvez encore le corriger d\'ici là.'}`:e==='valide'?'Point validé.'+(isA()?'':' Il ne peut plus être modifié.'):'Point validé automatiquement après 48 h.'+(isA()?'':' Il ne peut plus être modifié.');
   const ob=objJour(d.date);if(ob&&$('pbar')){$('pbar').style.width=Math.min(100,x.t/ob.t*100)+'%';$('pobj').textContent=`Objectif du jour (${JOURS[pd(d.date).getDay()].toLowerCase()}) : ${F(ob.t)}, dont coiffure ${F(ob.c)}, jeux ${F(ob.j)}, boissons ${F(ob.k)}. Seuil minimum : ${F(N(S.pub?.seuilJour))}. Atteint à ${pct(x.t/ob.t)}.`}
-  const th=btTheo(d.bt,d.lots),nb=Object.values(d.bt||{}).reduce((s,v)=>s+N(v),0),en=N(d.be)+N(d.bw)+x.bc,ec=en-th;
-  $('pcheck').innerHTML=nb?`<p class="note">${nb} bouteille${nb>1?'s':''} vendue${nb>1?'s':''} (pour le stock). Argent boisson encaissé : ${F(en)}.</p>`:'<p class="note">Tapez le nombre de bouteilles vendues : il sert au suivi du stock.</p>';
+  const th=btTheo(d.bt,d.lots),nb=Object.values(d.bt||{}).reduce((s,v)=>s+N(v),0);
+  $('pcheck').innerHTML=r?`<div class="check ${th-N(d.bw)-x.bc<0?'bad':''}"><b>${nb} bouteille${nb>1?'s':''} vendue${nb>1?'s':''}</b>, soit <b>${F(th)}</b> de recette boisson${N(d.lots)?' (lots déduits)':''}. Espèces = recette − Wave/OM − crédits du jour.${th-N(d.bw)-x.bc<0?' Le Wave et les crédits dépassent la recette : vérifiez les restes.':''}</div>`:(invBefore(d.date)?'<p class="note">Saisissez les bouteilles restantes ce soir : les ventes et la recette boisson se calculent toutes seules.</p>':'<p class="note">Premier inventaire : il sert de stock de départ. Ce soir, saisissez l\'argent boisson à la main ; dès demain, tout se calcule.</p>');
   const cr=creditsList().filter(c=>c.date===d.date);$('pcred').innerHTML=cr.length?`<table><tbody>${cr.map(c=>`<tr><td>${esc(c.client)}</td><td class="n">${F0(N(c.mt))}</td><td>${credRest(c)<=0?'<span class="pill g">remboursé</span>':credPaid(c)?'<span class="pill">reste '+F0(credRest(c))+'</span>':''}</td></tr>`).join('')}</tbody></table>`:'<p class="note">Aucun crédit ce jour.</p>';
   const so=solde(null,p);if(so){$('pexp').textContent=`Avec ce point et tout ce qui est déjà enregistré (points, dépenses et salaires validés), la caisse sera de ${F(so.t)} : ${F(so.e)} en espèces et ${F(so.w)} sur Wave. Elle est calculée toute seule, rien à compter${depWait().length?' (les dépenses pas encore validées ne sont pas comptées)':''}.`;}}
 async function addCredit(){const cl=$('cr_cl').value.trim(),mt=N($('cr_mt').value);const st=$('pst');if(!cl||!mt){st.textContent='Indiquez le client et le montant du crédit.';return}
@@ -392,20 +396,21 @@ async function addCredit(){const cl=$('cr_cl').value.trim(),mt=N($('cr_mt').valu
 async function savePoint(send){const d=S.draft,st=$('pst');const ex=S.pts[d.date];const now=Date.now();const out={date:d.date,statut:send||ex?.statut==='envoye'?'envoye':'brouillon',by:ex?.by&&isA()?ex.by:(S.uid||''),at:now};
   if(isA()){out.envoyeAt=ex?.envoyeAt||(send?now:'');out.valide=send?true:!!ex?.valide;if(out.valide){out.valideBy=send?(S.uid||''):(ex?.valideBy||'');out.valideNom=send?myName():(ex?.valideNom||'');out.valideAt=send?now:(ex?.valideAt||'')}}
   else{out.envoyeAt=out.statut==='envoye'?(ex?.envoyeAt||now):'';out.valide=false}
-  for(const k of['ce','cw','je','jw','be','bw','man','lots'])out[k]=N(d[k]);out.note=String(d.note||'');for(const k of['bcx','cre','crw'])if(N(d[k]))out[k]=N(d[k]);
+  applyInv(d);for(const k of['ce','cw','je','jw','be','bw','man','lots'])out[k]=N(d[k]);out.note=String(d.note||'');for(const k of['bcx','cre','crw'])if(N(d[k]))out[k]=N(d[k]);
   const bt={};for(const b of prix())if(N(d.bt?.[b.nom]))bt[b.nom]=N(d.bt[b.nom]);out.bt=bt;
   if(send&&!N(out.ce)&&!N(out.cw)&&!N(out.je)&&!N(out.jw)&&!N(out.be)&&!N(out.bw)&&!Object.keys(bt).length){st.textContent='Le point est vide. Remplissez au moins une recette.';return}
   st.textContent='Enregistrement…';$('psend')&&($('psend').disabled=true);
-  try{await db.doc('points/'+d.date).set(out);try{localStorage.removeItem('sh_draft_'+d.date)}catch(e){}S.draft={...blankPoint(d.date),...out,bt:{...bt}};st.textContent=send?(isA()?'Point validé.':'Point envoyé. Arthuro ou VAO ont 48 h pour le valider.'):'Brouillon enregistré.';if(send&&!isA())S.pwa={date:d.date,txt:waPoint(out)};setTimeout(()=>vPoint(),400)}
+  const rest=restClean(d.rest);
+  try{await db.doc('points/'+d.date).set(out);if(Object.keys(rest).length){try{await saveInv(d.date,rest)}catch(e){st.textContent="Point enregistré, mais l'inventaire n'a pas pu l'être.";}}try{localStorage.removeItem('sh_draft_'+d.date)}catch(e){}S.draft={...blankPoint(d.date),...out,bt:{...bt},rest:{...d.rest}};st.textContent=send?(isA()?'Point validé.':'Point envoyé. Arthuro ou VAO ont 48 h pour le valider.'):'Brouillon enregistré.';if(send&&!isA())S.pwa={date:d.date,txt:waPoint(out)};setTimeout(()=>vPoint(),400)}
   catch(e){st.textContent="Le point n'a pas été enregistré (réseau ?). Vos chiffres restent sur ce téléphone : réessayez.";$('psend')&&($('psend').disabled=false)}}
 
 /* ---------- DÉPENSES ---------- */
-function vDepenses(){const d=S.dDraft||(S.dDraft={date:today(),lib:'',mt:'',sens:'out',cat:'Approvisionnement boissons',act:"Star'Kima",mode:'esp',note:'',lignes:[]});
-  $('app').innerHTML=`<h2>Dépenses et mouvements d'argent</h2><p class="lead">Les salaires et avances se paient dans <a class="go" href="#paie">Paie des salaires ›</a><br>${isA()?'Les dépenses que vous saisissez sont validées directement. Celles de Landry attendent votre accord.':'Chaque dépense doit être validée par Arthuro ou VAO avant d\'être faite. Tant qu\'elle n\'est pas validée, elle ne compte pas dans la caisse.'} Pour un achat de boissons, détaillez les casiers : le stock se calcule tout seul.</p>
+function vDepenses(){const d=S.dDraft||(S.dDraft={date:today(),lib:'',mt:'',sens:'out',cat:'Électricité',act:'Commun',mode:'esp',note:'',lignes:[]});
+  $('app').innerHTML=`<h2>Dépenses et mouvements d'argent</h2><p class="lead">Les salaires et avances se paient dans <a class="go" href="#paie">Paie des salaires ›</a>, les achats de boissons dans <a class="go" href="#appro">Appro boissons ›</a><br>${isA()?'Les dépenses que vous saisissez sont validées directement. Celles de Landry attendent votre accord.':'Chaque dépense doit être validée par Arthuro ou VAO avant d\'être faite. Tant qu\'elle n\'est pas validée, elle ne compte pas dans la caisse.'}</p>
   <form id="dform" class="card" autocomplete="off"><div class="grid">
    <div><label for="d_date">Date</label><input type="date" id="d_date" value="${d.date}" max="${today()}"></div>
    <div><label for="d_sens">Type</label><select id="d_sens">${Object.entries(SENS).map(([k,v])=>`<option value="${k}" ${d.sens===k?'selected':''}>${v}</option>`).join('')}</select></div>
-   <div><label for="d_cat">Catégorie</label><select id="d_cat">${CATS.filter(c=>c!=='Salaires').map(c=>`<option ${d.cat===c?'selected':''}>${esc(c)}</option>`).join('')}</select></div>
+   <div><label for="d_cat">Catégorie</label><select id="d_cat">${CATS.filter(c=>c!=='Salaires'&&c!=='Approvisionnement boissons').map(c=>`<option ${d.cat===c?'selected':''}>${esc(c)}</option>`).join('')}</select></div>
    <div><label for="d_act">Activité</label><select id="d_act">${[...Object.values(ACTS),'Commun'].map(a=>`<option ${d.act===a?'selected':''}>${esc(a)}</option>`).join('')}</select></div>
    <div><label for="d_lib">Libellé</label><input id="d_lib" value="${esc(d.lib)}" placeholder="ex. Recharge compteur"></div>
    <div><label for="d_mt">Montant (F)</label><input id="d_mt" inputmode="numeric" value="${esc(d.mt)}"></div>
@@ -484,11 +489,12 @@ function vHistorique(){const m=S.month||today().slice(0,7);const P=points();cons
 
 /* ---------- OUTILS COMMUNS (stock, paie, PDF) ---------- */
 const PC0={Heineken:24,Despe:24,Guinness:24,Rhino:24,Coca:16};
+function lineBt(l){return l.bt!==undefined&&l.bt!==''?N(l.bt):N(l.casiers)*(N(l.pc)||pcOf(l.nom))}
 function pcOf(n){return N(S.priv?.couts?.[n]?.pc)||N(prix().find(b=>b.nom===n)?.pc)||PC0[n]||12}
 function employes(){if(!isA())return S.pub?.employes||[];const keep=new Set(paie(today().slice(0,7)).map(x=>x.nom));return(S.priv?.salaries||[]).filter(s=>s.nom&&(!s.fin||s.fin>=today()||keep.has(s.nom))).map(s=>s.nom)}
 let empSync=0;function syncEmployes(){if(!isA()||!S.pub||!S.priv||empSync)return;const keep=new Set(paie(today().slice(0,7)).map(x=>x.nom));const n=(S.priv.salaries||[]).filter(s=>s.nom&&(!s.fin||s.fin>=today()||keep.has(s.nom))).map(s=>s.nom);if(JSON.stringify(n)!==JSON.stringify(S.pub.employes||[])){empSync=1;db.doc('config/public').set({...S.pub,employes:n}).then(()=>{empSync=0}).catch(()=>{empSync=0})}}
 function invs(){return Object.entries(S.inv||{}).map(([id,v])=>({...v,date:v.date||id})).sort((a,b)=>a.date<b.date?-1:1)}
-function mouvements(from,to){const a={},v={};for(const d of depsOk()){if(!d.lignes||d.date<=from||d.date>to)continue;for(const l of d.lignes)a[l.nom]=(a[l.nom]||0)+N(l.casiers)*(N(l.pc)||pcOf(l.nom))}
+function mouvements(from,to){const a={},v={};for(const d of depsOk()){if(!d.lignes||d.date<=from||d.date>to)continue;for(const l of d.lignes)a[l.nom]=(a[l.nom]||0)+lineBt(l)}
   const P=points();for(const k in P){if(k<=from||k>to||!P[k].bt)continue;for(const n in P[k].bt)v[n]=(v[n]||0)+N(P[k].bt[n])}return{a,v}}
 function theo(base,to){const{a,v}=mouvements(base.date,to);const r={};for(const b of prix())r[b.nom]=N(base.bt?.[b.nom])+(a[b.nom]||0)-(v[b.nom]||0);return{r,a,v}}
 function nextMonday(t){const d=pd(t);const k=(8-d.getDay())%7;d.setDate(d.getDate()+k);return iso(d)}
@@ -629,29 +635,115 @@ function vSalHist(){const H=S.shf||(S.shf={sal:'',from:'2026-08-01',to:today()})
   $('sh_s').onchange=e=>{H.sal=e.target.value;$('app').dataset.v='';render()};$('sh_f').onchange=e=>{H.from=e.target.value||'2026-08-01';$('app').dataset.v='';render()};$('sh_t').onchange=e=>{H.to=e.target.value||today();$('app').dataset.v='';render()}}
 
 /* ---------- STOCK ---------- */
-function vStock(){const t=today();const I=invs();const last=I[I.length-1];const prev=I.length>1?I[I.length-2]:null;const nm=nextMonday(t);
-  const d=S.invDraft&&S.invDraft.date?S.invDraft:(S.invDraft={date:t,bt:{...(S.inv?.[t]?.bt||{})}});const ex=S.inv?.[d.date];const lockInv=!isA()&&ex&&Date.now()-N(ex.at)>H48;
-  const now=last?theo(last,t):null;const ec=last&&prev?theo(prev,last.date).r:null;
-  $('app').innerHTML=`<h2>${last?`Stock de boissons : dernier inventaire le ${fdate(last.date)}`:'Stock de boissons : premier inventaire à faire'}</h2>
-  <p class="lead">Landry compte les bouteilles pleines chaque lundi soir après la fermeture. Entre deux inventaires, l'application calcule le stock attendu : inventaire + bouteilles reçues (appro validés) − bouteilles vendues (points du jour). ${pd(t).getDay()===1?'<b>Aujourd\'hui, c\'est lundi : jour d\'inventaire.</b>':`Prochain inventaire : ${fdate(nm)}.`}</p>
-  ${last?`<h3>Stock attendu aujourd'hui</h3><div class="scroll"><table><thead><tr><th>Boisson</th><th class="n">Attendu</th><th class="n">Casiers</th>${ec?`<th class="n">Écart inventaire</th>`:''}</tr></thead><tbody>${prix().filter(b=>N(last.bt?.[b.nom])||now.a[b.nom]||now.v[b.nom]||(ec&&ec[b.nom])).map(b=>{const n=b.nom,e=ec?N(last.bt?.[n])-ec[n]:null;return`<tr><td><b>${esc(n)}</b><br><small class="note">inv. ${F0(N(last.bt?.[n]))} + reçues ${F0(now.a[n]||0)} − vendues ${F0(now.v[n]||0)}</small></td><td class="n ${now.r[n]<0?'neg':''}"><b>${F0(now.r[n])}</b></td><td class="n">${(now.r[n]/pcOf(n)).toLocaleString('fr-FR',{maximumFractionDigits:1})}</td>${ec?`<td class="n ${e<0?'neg':''}">${e?((e>0?'+':'')+F0(e)+(isA()?`<br><small>${F0(e*N(b.prix))} F</small>`:'')):'0'}</td>`:''}</tr>`}).join('')}</tbody></table></div>
-   ${ec&&isA()?(()=>{const v=prix().reduce((s,b)=>s+(N(last.bt?.[b.nom])-ec[b.nom])*N(b.prix),0);return`<div class="check ${v<-1000?'bad':''}">Écart total au dernier inventaire : <b>${F(v)}</b> au prix de vente. ${v<0?'Des bouteilles manquent par rapport aux ventes saisies et aux appros.':''}</div>`})():''}`:''}
-  <h3>${ex?'Corriger':'Saisir'} un inventaire</h3>
-  <div class="row" style="align-items:end"><div><label for="inv_d">Date</label><input type="date" id="inv_d" value="${d.date}" max="${t}"></div>${ex?`<span class="pill g">déjà saisi le ${new Date(N(ex.at)).toLocaleDateString('fr-FR')}</span>`:''}</div>
-  <div class="bottles" style="margin-top:10px">${prix().map((b,i)=>`<div class="bt" style="grid-template-columns:minmax(0,1fr) 90px"><div>${esc(b.nom)}<small>${pcOf(b.nom)} par casier</small></div><input id="iv_${i}" inputmode="numeric" data-iv="${esc(b.nom)}" value="${esc(d.bt[b.nom]??'')}" aria-label="Bouteilles de ${esc(b.nom)}" ${lockInv?'readonly':''}></div>`).join('')}</div>
-  <p class="note">Comptez les bouteilles pleines (casiers + bouteilles au frais). Laissez vide une boisson absente.</p>
-  <div class="row" style="margin:14px 0 30px">${lockInv?'<p class="note">Cet inventaire a plus de 48 h : seuls Arthuro ou VAO peuvent le corriger.</p>':`<button class="red" id="inv_s">Enregistrer l'inventaire</button>`}<span class="status" id="inv_st">${Date.now()-N(S.imsgAt)<20000?'Inventaire enregistré.':''}</span></div>
-  ${I.length?`<h3>Inventaires précédents</h3><p class="note">${I.slice().reverse().slice(0,12).map(x=>fdate(x.date)).join(' · ')}</p>`:''}`;
-  $('inv_d').onchange=e=>{const v=e.target.value;if(!v)return;S.invDraft={date:v,bt:{...(S.inv?.[v]?.bt||{})}};vStock()};
-  $('app').querySelectorAll('[data-iv]').forEach(el=>el.oninput=()=>{d.bt[el.dataset.iv]=el.value});
-  $('inv_s')&&($('inv_s').onclick=async()=>{const bt={};for(const b of prix())if($('iv_'+prix().indexOf(b)).value!=='')bt[b.nom]=N(d.bt[b.nom]);if(!Object.keys(bt).length){$('inv_st').textContent='Saisissez au moins une boisson.';return}
-    $('inv_s').disabled=true;$('inv_st').textContent='Enregistrement…';try{await db.doc('inventaires/'+d.date).set({date:d.date,bt,by:S.uid||'',at:ex?.at&&!isA()?ex.at:Date.now()});S.invDraft=null;S.imsgAt=Date.now();vStock()}catch(e){$('inv_s').disabled=false;$('inv_st').textContent="L'inventaire n'a pas été enregistré. Réessayez."}})}
+function invBefore(date){const I=invs().filter(x=>x.date<date);return I[I.length-1]||null}
+function stockAt(date){const I=invs().filter(x=>x.date<=date);const base=I[I.length-1];if(!base)return null;return{base,...theo(base,date)}}
+function approDay(date){const a={};for(const d of depsOk()){if(!d.lignes||d.date!==date)continue;for(const l of d.lignes)a[l.nom]=(a[l.nom]||0)+lineBt(l)}return a}
+function restClean(rest){const o={};for(const b of prix()){const v=rest?.[b.nom];if(v!==undefined&&v!==null&&String(v).trim()!=='')o[b.nom]=N(v)}return o}
+function ventes(date,rest){const R=restClean(rest);if(!Object.keys(R).length)return null;const st=stockAt(addD(date,-1));if(!st)return null;const ap=approDay(date);const bt={};
+  for(const b of prix()){const n=b.nom;const dispo=N(st.r[n])+N(ap[n]);if(!(n in R)){continue}const v=dispo-R[n];if(v)bt[n]=v}return{bt,st:st.r,ap}}
+function invForm(box,date,rest,ro,onch){if(!box)return;const st=stockAt(addD(date,-1)),ap=approDay(date);
+  box.innerHTML=`<p class="note">${st?`Comptez les bouteilles pleines qui restent ce soir (casiers + frigo). Stock d'hier soir + appro du jour − reste = bouteilles vendues. Tapez 0 pour une boisson épuisée ; une case vide veut dire « pas comptée » (aucune vente).`:`Premier comptage : il devient le stock de départ.`}</p>
+  <div class="scroll"><table class="inv"><thead><tr><th>Boisson</th>${st?'<th class="n">Hier</th><th class="n">Appro</th>':''}<th class="n">Reste ce soir</th>${st?'<th class="n">Vendues</th>':''}</tr></thead><tbody>${prix().map((b,i)=>{const n=b.nom;return`<tr><td>${esc(n)}</td>${st?`<td class="n">${F0(N(st.r[n]))}</td><td class="n">${N(ap[n])?'+'+F0(N(ap[n])):''}</td>`:''}<td class="n"><input class="invin" inputmode="numeric" data-rest="${esc(n)}" value="${esc(rest[n]??'')}" ${ro?'readonly':''} aria-label="Reste ${esc(n)}"></td>${st?`<td class="n" id="sold_${i}"></td>`:''}</tr>`}).join('')}</tbody></table></div>`;
+  const upd=()=>{if(!st)return;prix().forEach((b,i)=>{const c=$('sold_'+i);if(!c)return;const v=rest[b.nom];if(v===undefined||String(v).trim()===''){c.textContent='';return}const x=N(st.r[b.nom])+N(ap[b.nom])-N(v);c.innerHTML=x<0?`<span class="neg">${F0(x)}</span>`:F0(x)})};
+  box.querySelectorAll('[data-rest]').forEach(el=>el.oninput=()=>{rest[el.dataset.rest]=el.value;upd();onch&&onch()});upd()}
+async function saveInv(date,bt0){const ex=S.inv?.[date];const st=stockAt(addD(date,-1)),ap=approDay(date);const bt={...bt0};if(st)for(const b of prix()){const n=b.nom;if(n in bt)continue;const v=N(st.r[n])+N(ap[n]);if(v)bt[n]=v}await db.doc('inventaires/'+date).set({date,bt,by:S.uid||'',at:ex?.at&&!isA()?ex.at:Date.now()})}
+function vInventaire(){const t=new Date().getHours()<6?addD(today(),-1):today();const D=S.invD||(S.invD={date:t});const ex=S.inv?.[D.date];
+  if(!D.rest||D.rd!==D.date){D.rd=D.date;D.rest=ex?Object.fromEntries(Object.entries(ex.bt||{}).map(([k,v])=>[k,String(v)])):{}}
+  const pt=S.pts[D.date];const lockI=!isA()&&ex&&Date.now()-N(ex.at)>H48;
+  $('app').innerHTML=`<h2>Inventaire du soir</h2><p class="lead">Chaque soir après la fermeture, Landry compte les bouteilles qui restent. Les ventes de boissons et la recette boisson du point du jour en découlent. Ce comptage se fait aussi dans le point du jour, étape Boissons : c'est le même.</p>
+  <div class="row" style="align-items:end"><div><label for="iv_d">Soir du</label><input type="date" id="iv_d" value="${D.date}" max="${today()}"></div>${ex?`<span class="pill g">déjà saisi</span>`:''}</div>
+  <div id="ivbox" style="margin-top:10px"></div>
+  <div class="row" style="margin:14px 0">${lockI?'<p class="note">Cet inventaire a plus de 48 h : seuls Arthuro ou VAO peuvent le corriger.</p>':`<button class="red" id="iv_s">Enregistrer l'inventaire</button>`}<span class="status" id="iv_st">${Date.now()-N(S.imsgAt)<20000?S.imsg||'':''}</span></div>
+  <h3>Ventes des 7 derniers soirs</h3><div id="ivhist"></div>`;
+  invForm($('ivbox'),D.date,D.rest,lockI);
+  $('iv_d').onchange=e=>{if(!e.target.value)return;D.date=e.target.value;vInventaire()};
+  const H=[];for(let i=0;i<7;i++){const k=addD(t,-i);const iv=S.inv?.[k];if(!iv)continue;const r=ventes(k,iv.bt);if(!r)continue;const nb=Object.values(r.bt).reduce((s,v)=>s+v,0);H.push(`<tr><td>${fdate(k)}</td><td class="n">${F0(nb)}</td><td class="n">${F0(btTheo(r.bt,S.pts[k]?.lots))}</td></tr>`)}
+  $('ivhist').innerHTML=H.length?`<table><thead><tr><th>Soir</th><th class="n">Bouteilles vendues</th><th class="n">Recette boisson</th></tr></thead><tbody>${H.join('')}</tbody></table>`:'<p class="note">Pas encore deux inventaires de suite.</p>';
+  $('iv_s')&&($('iv_s').onclick=async()=>{const bt=restClean(D.rest);if(!Object.keys(bt).length){$('iv_st').textContent='Saisissez au moins une boisson.';return}$('iv_s').disabled=true;$('iv_st').textContent='Enregistrement…';
+    try{await saveInv(D.date,bt);let m='Inventaire enregistré.';const p=S.pts[D.date];
+      if(p&&!(!isA()&&['valide','auto'].includes(etat({...p,src:'app'})))){const q={...p,rest:D.rest};applyInv(q);const{rest,auto,...o}=q;o.at=Date.now();await db.doc('points/'+D.date).set(o);m+=' Le point du jour est mis à jour.'}
+      else if(!p)m+=' Pensez à envoyer le point du jour : la recette boisson y sera calculée.';
+      S.imsg=m;S.imsgAt=Date.now();S.draft=null;vInventaire()}catch(e){$('iv_s').disabled=false;$('iv_st').textContent="L'inventaire n'a pas été enregistré. Réessayez."}})}
+function vStock(){const t=today();const D=S.stD||(S.stD={date:t});const st=stockAt(D.date);const cost=S.priv?.couts||{};
+  const rows=st?prix().map(b=>{const n=b.nom,q=N(st.r[n]),pc=pcOf(n),ach=cost[n]?N(cost[n].casier)/pc:0;return{n,q,pc,v:q*N(b.prix),a:q*ach}}).filter(x=>x.q):[];
+  const TV=rows.reduce((s,x)=>s+x.v,0),TA=rows.reduce((s,x)=>s+x.a,0),TQ=rows.reduce((s,x)=>s+x.q,0);
+  $('app').innerHTML=`<h2>Stock disponible</h2><p class="lead">Bouteilles pleines au soir de la date choisie : dernier inventaire + appros validés − ventes.</p>
+  <div class="row" style="align-items:end"><div><label for="st_d">Date</label><input type="date" id="st_d" value="${D.date}" max="${t}"></div></div>
+  ${!st?'<p class="empty">Aucun inventaire avant cette date : faites le premier comptage dans Inventaire du soir.</p>':`<p class="note">Base : inventaire du ${fdate(st.base.date)}${st.base.date<D.date?', puis appros et ventes saisis':''}.</p>
+  <div class="hero"><div class="tile"><span class="lab">Bouteilles en stock</span><b class="big">${F0(TQ)}</b></div><div class="tile"><span class="lab">Valeur au prix de vente</span><b class="big">${F(TV)}</b></div>${isA()?`<div class="tile"><span class="lab">Valeur au prix d'achat</span><b class="big">${F(TA)}</b><div class="sub">hors emballages</div></div>`:''}</div>
+  <div class="scroll"><table><thead><tr><th>Boisson</th><th class="n">Bouteilles</th><th class="n">Casiers</th><th class="n">Valeur vente</th>${isA()?'<th class="n">Valeur achat</th>':''}</tr></thead><tbody>${rows.map(x=>`<tr><td>${esc(x.n)}</td><td class="n ${x.q<0?'neg':''}"><b>${F0(x.q)}</b></td><td class="n">${(x.q/x.pc).toLocaleString('fr-FR',{maximumFractionDigits:1})}</td><td class="n">${F0(x.v)}</td>${isA()?`<td class="n">${F0(x.a)}</td>`:''}</tr>`).join('')}<tr class="tot"><td>Total</td><td class="n">${F0(TQ)}</td><td></td><td class="n">${F0(TV)}</td>${isA()?`<td class="n">${F0(TA)}</td>`:''}</tr></tbody></table></div>`}`;
+  $('st_d').onchange=e=>{D.date=e.target.value||t;vStock()}}
+
+/* ---------- APPRO BOISSONS ---------- */
+function vAppro(){const A=S.ap||(S.ap={date:today(),four:'',num:'',mode:'esp',emb:'',net:'',lignes:[],note:''});
+  const L=Object.entries(S.deps).map(([id,x])=>({...x,id})).filter(x=>x.cat==='Approvisionnement boissons'&&x.statut!=='refusee').sort((a,b)=>a.date<b.date?1:-1).slice(0,8);
+  $('app').innerHTML=`<h2>Appro boissons</h2><p class="lead">Prenez la facture en photo : l'application remplit les lignes toute seule. Vérifiez et corrigez si besoin, puis ${isA()?'enregistrez':'envoyez la demande'}. Les bouteilles reçues entrent dans le stock ${isA()?'':'une fois l\'appro validé par Arthuro ou VAO'}.</p>
+  <div class="card"><label for="ap_ph">Photo de la facture</label><input type="file" id="ap_ph" accept="image/*" capture="environment"><div class="row" style="margin-top:8px"><button class="red" id="ap_rd" type="button">Lire la facture</button><span class="status" id="ap_rst"></span></div></div>
+  <form id="apf" class="card" autocomplete="off"><div class="grid">
+   <div><label for="ap_d">Date</label><input type="date" id="ap_d" value="${A.date}" max="${today()}"></div>
+   <div><label for="ap_f">Fournisseur</label><input id="ap_f" value="${esc(A.four)}"></div>
+   <div><label for="ap_n">N° de facture</label><input id="ap_n" value="${esc(A.num)}"></div>
+   <div><label for="ap_m">Payé par</label><select id="ap_m"><option value="esp" ${A.mode==='esp'?'selected':''}>Espèces</option><option value="wave" ${A.mode==='wave'?'selected':''}>Wave / Orange Money</option></select></div></div>
+   <h4 style="margin:16px 0 6px">Boissons reçues</h4><div id="ap_l"></div>
+   <div class="row"><button type="button" class="ghost sm" id="ap_add">Ajouter une boisson</button></div>
+   <div class="grid" style="margin-top:12px"><div><label>Liquide</label><div class="kpi"><b style="font-size:20px" id="ap_liq"></b></div></div><div><label for="ap_e">Emballages / consigne (F)</label><input id="ap_e" inputmode="numeric" value="${esc(A.emb)}"></div><div><label for="ap_t">Montant payé (F)</label><input id="ap_t" inputmode="numeric" value="${esc(A.net)}"></div></div>
+   <p class="note" id="ap_chk"></p>
+   <div style="margin-top:10px"><label for="ap_no">Remarque</label><input id="ap_no" value="${esc(A.note)}"></div>
+   <div class="row" style="margin-top:14px"><button class="red" type="submit" id="ap_s">${isA()?'Enregistrer l\'appro':'Demander la validation'}</button><span class="status" id="ap_st">${Date.now()-N(S.apmsgAt)<20000?S.apmsg||'':''}</span></div></form>
+  <h3>Derniers appros</h3>${L.length?`<table><tbody>${L.map(x=>`<tr><td>${fdate(x.date)}<br><small class="note">${esc(x.lib||'')}${x.lignes?' · '+F0(x.lignes.reduce((s,l)=>s+lineBt(l),0))+' bouteilles':''}</small></td><td class="n">${F0(N(x.mt))}</td><td><span class="pill ${DST[x.statut]?.[1]||''}">${DST[x.statut]?.[0]||''}</span></td></tr>`).join('')}</tbody></table>`:'<p class="note">Aucun appro enregistré.</p>'}`;
+  const b=(id,k)=>$(id).oninput=$(id).onchange=e=>{A[k]=e.target.value;apTot()};b('ap_d','date');b('ap_f','four');b('ap_n','num');b('ap_m','mode');b('ap_e','emb');b('ap_no','note');
+  $('ap_t').oninput=e=>{A.net=e.target.value;A.netMan=true;apTot()};
+  $('ap_add').onclick=()=>{A.lignes.push({nom:prix()[0]?.nom||'',casiers:'',pc:'',bt:'',prix:''});apLines()};
+  $('ap_rd').onclick=apRead;$('apf').onsubmit=e=>{e.preventDefault();apSave()};apLines()}
+function apLines(){const A=S.ap,box=$('ap_l');if(!box)return;
+  box.innerHTML=A.lignes.length?A.lignes.map((l,i)=>`<div class="card" style="padding:8px 10px;margin-bottom:6px"><div class="grid" style="align-items:end">
+   <div><label for="al_n${i}">Boisson${l.art?` <small class="note">(facture : ${esc(l.art)})</small>`:''}</label><select id="al_n${i}" data-i="${i}" data-f="nom">${prix().map(b=>`<option ${l.nom===b.nom?'selected':''}>${esc(b.nom)}</option>`).join('')}${l.nom&&!prix().find(b=>b.nom===l.nom)?`<option selected>${esc(l.nom)}</option>`:''}</select></div>
+   <div><label for="al_c${i}">Casiers</label><input id="al_c${i}" inputmode="decimal" data-i="${i}" data-f="casiers" value="${esc(l.casiers)}"></div>
+   <div><label for="al_b${i}">Bouteilles</label><input id="al_b${i}" inputmode="numeric" data-i="${i}" data-f="bt" value="${esc(l.bt)}"></div>
+   <div><label for="al_p${i}">Prix du casier (liquide)</label><input id="al_p${i}" inputmode="numeric" data-i="${i}" data-f="prix" value="${esc(l.prix)}"></div>
+   <div><button type="button" class="ghost sm" data-del="${i}">Retirer</button></div></div></div>`).join(''):'<p class="note">Aucune ligne : lisez la facture ou ajoutez les boissons.</p>';
+  box.querySelectorAll('[data-f]').forEach(el=>el.oninput=el.onchange=()=>{const l=A.lignes[el.dataset.i],f=el.dataset.f;l[f]=el.value;
+    if(f==='casiers'||f==='nom'){const pc=N(l.pc)||pcOf(l.nom);if(f==='nom')l.pc='';l.bt=l.casiers!==''?String(Math.round(N(l.casiers)*(N(l.pc)||pcOf(l.nom)))):l.bt;const bi=$('al_b'+el.dataset.i);if(bi)bi.value=l.bt}
+    if(f==='bt'){l.btMan=true}apTot()});
+  box.querySelectorAll('[data-del]').forEach(el=>el.onclick=()=>{A.lignes.splice(el.dataset.del,1);apLines()});apTot()}
+function apLiq(){return S.ap.lignes.reduce((s,l)=>s+(l.casiers!==''&&l.casiers!==undefined?N(l.casiers):N(l.bt)/(N(l.pc)||pcOf(l.nom)))*N(l.prix),0)}
+function apTot(){const A=S.ap;if(!$('ap_liq'))return;const liq=Math.round(apLiq());$('ap_liq').textContent=F(liq);const tot=liq+N(A.emb);if(!A.netMan){A.net=tot?String(tot):'';$('ap_t').value=A.net}
+  const nb=A.lignes.reduce((s,l)=>s+N(l.bt),0);let m=`${F0(nb)} bouteilles. Liquide + emballages = ${F(tot)}.`;if(A.lu&&A.lu.total_liquide&&Math.abs(A.lu.total_liquide-liq)>50)m+=` <b class="neg">Attention : la facture indique ${F(A.lu.total_liquide)} de liquide. Vérifiez les lignes.</b>`;if(N(A.net)&&Math.abs(N(A.net)-tot)>50)m+=` Le montant payé diffère de ${F(N(A.net)-tot)} (timbre, remise…).`;$('ap_chk').innerHTML=m}
+async function apSave(){const A=S.ap,st=$('ap_st');const lignes=A.lignes.filter(l=>N(l.bt)>0).map(l=>({nom:l.nom,bt:N(l.bt),casiers:N(l.casiers),pc:N(l.pc)||pcOf(l.nom),prix:N(l.prix)}));
+  if(!lignes.length){st.textContent='Ajoutez au moins une boisson avec son nombre de bouteilles.';return}if(!N(A.net)){st.textContent='Indiquez le montant payé.';return}
+  $('ap_s').disabled=true;st.textContent='Enregistrement…';let photo='';const file=A.file||$('ap_ph')?.files?.[0];
+  try{if(file&&assets){st.textContent='Envoi de la photo…';photo=(await assets.upload(file)).id}}catch(e){}
+  const out={date:A.date,lib:('Appro boissons '+[A.four,A.num].filter(Boolean).join(' ')).trim(),mt:N(A.net),sens:'out',cat:'Approvisionnement boissons',act:"Star'Kima",mode:A.mode,note:A.note||'',photo,lignes,emballage:N(A.emb),liquide:Math.round(apLiq()),fournisseur:A.four||'',facture:A.num||'',by:S.uid||'',at:Date.now(),statut:isA()?'validee':'demande'};
+  if(isA()){out.valideBy=S.uid||'';out.valideNom=myName();out.valideAt=out.at}
+  try{await db.doc('depenses/'+nid()).set(out);S.ap=null;S.apmsgAt=Date.now();S.apmsg=isA()?'Appro enregistré : le stock est à jour.':`Demande envoyée. <a class="go" href="${waLink(`Appro boissons Star'Housse : ${out.lib}, ${F(out.mt)} (${fdate(out.date)}). À valider dans l'application.`)}" target="_blank" rel="noopener">Prévenir sur WhatsApp ›</a>`;vAppro()}catch(e){$('ap_s').disabled=false;st.textContent="L'appro n'a pas été enregistré. Réessayez."}}
+function imgB64(file,max){return new Promise((ok,ko)=>{const img=new Image();img.onload=()=>{const k=Math.min(1,max/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',0.85).split(',')[1]);URL.revokeObjectURL(img.src)};img.onerror=ko;img.src=URL.createObjectURL(file)})}
+const INV_PROMPT=cat=>`Tu lis une facture d'achat de boissons d'un dépôt de Côte d'Ivoire (montants en francs CFA, sans décimales).
+Les colonnes habituelles : désignation de l'article, contenance (cl), bouteilles par casier, prix unitaire TTC du casier (liquide puis emballage), quantité en casiers (0,5 = demi-casier), puis montants liquide, emballage et total.
+Attention : sur ces factures imprimées, les colonnes de montants sont souvent décalées d'une ligne. Fie-toi d'abord à la quantité et au prix unitaire du liquide de chaque ligne.
+L'emballage est la consigne des casiers et bouteilles vides. Le montant net à payer est en bas (MONTANT NET).
+Associe chaque article à une boisson de ce catalogue (nom exact) ou laisse "boisson" vide si rien ne correspond : ${cat}.
+Exemples : DESPERADOS = Despe, SOMBREROS/TEQUILA = Tequila, VIN = Petit vin, CASTEL BEER = Castel, BOCK 66 = Bock, RACINE FORT = Racine, BEAUFORT LAGER = Beaufort, CHILL = Chill.
+Réponds seulement en JSON.`
+const INV_SCHEMA={type:'OBJECT',properties:{fournisseur:{type:'STRING'},numero:{type:'STRING'},date:{type:'STRING',description:'AAAA-MM-JJ'},lignes:{type:'ARRAY',items:{type:'OBJECT',properties:{article:{type:'STRING'},boisson:{type:'STRING'},casiers:{type:'NUMBER'},bouteilles_par_casier:{type:'NUMBER'},prix_casier_liquide:{type:'NUMBER'}},required:['article','casiers']}},total_liquide:{type:'NUMBER'},total_emballage:{type:'NUMBER'},montant_net:{type:'NUMBER'}},required:['lignes']};
+async function readInvoice(file){const c=await iaConf();if(!c.cle)throw new Error('nokey');const b64=await imgB64(file,1800);
+  const cat=prix().map(b=>`${b.nom} (${pcOf(b.nom)} par casier)`).join(', ');const models=[...new Set([c.modele,'gemini-3.5-flash-lite','gemini-3.8-flash','gemini-flash-lite-latest'].filter(Boolean))];let last;
+  for(const m of models){try{const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':c.cle},
+      body:JSON.stringify({contents:[{parts:[{text:INV_PROMPT(cat)},{inline_data:{mime_type:'image/jpeg',data:b64}}]}],generationConfig:{temperature:0,responseMimeType:'application/json',responseSchema:INV_SCHEMA}})});
+    if(!r.ok){last=new Error('http '+r.status);if(r.status===401||r.status===403)throw last;continue}const j=await r.json();const t=j.candidates?.[0]?.content?.parts?.map(p=>p.text||'').join('')||'';return JSON.parse(t)}catch(e){last=e;if(/http 40[13]/.test(e.message))break}}throw last||new Error('fail')}
+async function apRead(){const A=S.ap,st=$('ap_rst');const file=$('ap_ph')?.files?.[0];if(!file){st.textContent='Choisissez ou prenez d\'abord la photo.';return}A.file=file;
+  $('ap_rd').disabled=true;st.textContent='Lecture de la facture… (10 à 30 secondes)';
+  try{const r=await readInvoice(file);A.lu=r;if(r.fournisseur)A.four=r.fournisseur;if(r.numero)A.num=r.numero;const dm=String(r.date||'').match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/);const di=dm?`${dm[3]}-${pad(dm[2])}-${pad(dm[1])}`:String(r.date||'');if(/^\d{4}-\d\d-\d\d$/.test(di)&&di<=today())A.date=di;
+    A.lignes=(r.lignes||[]).filter(l=>N(l.casiers)).map(l=>{const nom=prix().find(b=>norm(b.nom)===norm(l.boisson||''))?.nom||'';const pc=N(l.bouteilles_par_casier)||(nom?pcOf(nom):12);return{art:l.article||'',nom:nom||l.boisson||l.article||'',casiers:String(N(l.casiers)),pc:String(pc),bt:String(Math.round(N(l.casiers)*pc)),prix:l.prix_casier_liquide?String(N(l.prix_casier_liquide)):''}});
+    const liq0=A.lignes.reduce((s,l)=>s+N(l.casiers)*N(l.prix),0);if(r.montant_net){A.net=String(N(r.montant_net));A.netMan=true;A.emb=String(Math.max(0,N(r.montant_net)-(N(r.total_liquide)||liq0)))}else if(r.total_emballage)A.emb=String(N(r.total_emballage));
+    const unk=A.lignes.filter(l=>!prix().find(b=>b.nom===l.nom)).length;vAppro();$('ap_rst').textContent=`Facture lue : ${A.lignes.length} ligne${A.lignes.length>1?'s':''}. Vérifiez chaque ligne avant d'envoyer.${unk?` ${unk} boisson${unk>1?'s':''} hors catalogue : choisissez la bonne dans la liste.`:''}`}
+  catch(e){$('ap_rd').disabled=false;st.textContent=e.message==='nokey'?'La lecture automatique n\'est pas encore activée. Saisissez les lignes à la main.':'La facture n\'a pas pu être lue (réseau ou photo floue). Reprenez la photo bien à plat, ou saisissez à la main.'}}
 
 /* ---------- MEMBRES (application mobile) ---------- */
 let unsubM=null;function vMembres(){unsubM?.();$('app').innerHTML='<h2>Qui a accès à l\'application</h2><div id="mb"></div>';unsubM=window.shMembres?.($('mb'))}
 
 /* ---------- RÉGLAGES ---------- */
-function vReglages(){const pub=JSON.parse(JSON.stringify(S.pub||{})),priv=JSON.parse(JSON.stringify(S.priv||{}));const cost=priv.couts||(priv.couts={});
+async function iaConf(){const r=db.doc('config/ia');if(!r.get)return{};try{const x=await r.get();return(typeof x.data==='function'?x.data():x.data)||{}}catch(e){return{}}}
+function vReglages(){if(S.iaSet===undefined){S.iaSet=false;iaConf().then(c=>{S.iaSet=!!c.cle;S.iaModel=c.modele||'';if(cur()==='reglages')vReglages()}).catch(()=>{})}const pub=JSON.parse(JSON.stringify(S.pub||{})),priv=JSON.parse(JSON.stringify(S.priv||{}));const cost=priv.couts||(priv.couts={});
   const ms=Object.keys(pub.objectifs||{}).sort();
   $('app').innerHTML=`<h2>Réglages</h2><p class="lead">Les prix et les objectifs sont visibles par le gérant. Les coûts d'achat, les salaires et les charges ne le sont pas.</p>
   <h3>Boissons : prix de vente et coût d'achat</h3><div class="scroll"><table><thead><tr><th>Boisson</th><th class="n">Prix de vente</th><th class="n">Bouteilles / casier</th><th class="n">Prix du casier</th><th></th></tr></thead><tbody id="rb">${(pub.boissons||[]).map((b,i)=>`<tr><td><input data-bn="${i}" value="${esc(b.nom)}" aria-label="Nom"></td><td><input data-bp="${i}" inputmode="numeric" value="${esc(b.prix)}" aria-label="Prix"></td><td><input data-cp="${i}" inputmode="numeric" value="${esc(cost[b.nom]?.pc??'')}" aria-label="Bouteilles par casier"></td><td><input data-cc="${i}" inputmode="numeric" value="${esc(cost[b.nom]?.casier??'')}" aria-label="Prix du casier"></td><td><button class="ghost sm" data-bx="${i}">Retirer</button></td></tr>`).join('')}</tbody></table></div>
@@ -660,6 +752,7 @@ function vReglages(){const pub=JSON.parse(JSON.stringify(S.pub||{})),priv=JSON.p
   <div class="grid"><div><label for="rseuil">Seuil de rentabilité par jour (F)</label><input id="rseuil" inputmode="numeric" value="${esc(pub.seuilJour??'')}"></div><div><label for="rmb">Marge boisson retenue (%)</label><input id="rmb" inputmode="decimal" value="${esc(Math.round(N(priv.margeBoisson??0.21)*1000)/10)}"></div><div><label for="rmc">Marge boisson visée (%)</label><input id="rmc" inputmode="decimal" value="${esc(Math.round(N(priv.margeCible??0.26)*1000)/10)}"></div></div>
   <h3>Salariés</h3><p class="note">Les salariés (arrivée, départ, changement de salaire) se gèrent dans <a class="go" href="#paie">Paie des salaires ›</a></p>
   <h3>Charges fixes</h3><div class="scroll"><table><thead><tr><th>Charge</th><th class="n">Montant</th><th>Rythme</th><th>Mots du libellé</th></tr></thead><tbody>${(priv.charges||[]).map((c,i)=>`<tr><td><input data-c="${i}" data-f="nom" value="${esc(c.nom)}" aria-label="Charge"></td><td><input data-c="${i}" data-f="montant" inputmode="numeric" value="${esc(c.montant)}" aria-label="Montant"></td><td><select data-c="${i}" data-f="rythme" aria-label="Rythme"><option value="mois" ${c.rythme==='mois'?'selected':''}>par mois</option><option value="semaine" ${c.rythme==='semaine'?'selected':''}>par semaine</option></select></td><td><input data-c="${i}" data-f="mots" value="${esc((c.mots||[]).join(', '))}" aria-label="Mots"></td></tr>`).join('')}</tbody></table></div><button class="ghost sm" id="rcadd">Ajouter une charge</button>
+  <h3>Lecture automatique des factures</h3><div class="grid"><div><label for="rgk">Clé Gemini (Google AI Studio)</label><input id="rgk" type="password" autocomplete="off" placeholder="${S.iaSet?'Clé enregistrée : laissez vide pour la garder':'Collez la clé ici'}"></div><div><label for="rgm">Modèle</label><input id="rgm" value="${esc(S.iaModel||'gemini-3.5-flash-lite')}"></div></div>
   <h3>Caisse de départ</h3><div class="grid"><div><label for="rod">Soldes au soir du</label><input type="date" id="rod" value="${esc(pub.ouverture?.date||'')}"></div><div><label for="roe">Espèces (F)</label><input id="roe" inputmode="numeric" value="${esc(pub.ouverture?.esp??'')}"></div><div><label for="row">Wave (F)</label><input id="row" inputmode="numeric" value="${esc(pub.ouverture?.wave??'')}"></div></div>
   <div class="row" style="margin:20px 0 30px"><button class="red" id="rsave">Enregistrer les réglages</button><span class="status" id="rst"></span></div>`;
   const A=$('app');
@@ -673,7 +766,7 @@ function vReglages(){const pub=JSON.parse(JSON.stringify(S.pub||{})),priv=JSON.p
     A.querySelectorAll('[data-c]').forEach(el=>{const c=priv.charges[el.dataset.c];c[el.dataset.f]=el.dataset.f==='montant'?N(el.value):el.dataset.f==='mots'?el.value.split(',').map(x=>x.trim()).filter(Boolean):el.value});
     priv.salaries=(priv.salaries||[]).filter(s=>s.nom);priv.charges=(priv.charges||[]).filter(c=>c.nom);
     pub.ouverture={date:$('rod').value,esp:N($('roe').value),wave:N($('row').value)}}
-  $('rsave').onclick=async()=>{collect();$('rst').textContent='Enregistrement…';try{await db.doc('config/public').set(pub);await db.doc('prive/params').set(priv);$('rst').textContent='Réglages enregistrés.';A.dataset.v=''}catch(e){$('rst').textContent="Les réglages n'ont pas été enregistrés. Réessayez."}}}
+  $('rsave').onclick=async()=>{collect();$('rst').textContent='Enregistrement…';try{await db.doc('config/public').set(pub);await db.doc('prive/params').set(priv);const gk=$('rgk').value.trim(),gm=$('rgm').value.trim();if(gk||gm!==(S.iaModel||'gemini-3.5-flash-lite')){const old=await iaConf();await db.doc('config/ia').set({cle:gk||old.cle||'',modele:gm||'gemini-3.5-flash-lite'})}$('rst').textContent='Réglages enregistrés.';A.dataset.v=''}catch(e){$('rst').textContent="Les réglages n'ont pas été enregistrés. Réessayez."}}}
 
 /* ---------- démarrage ---------- */
 let loadTimer=setTimeout(()=>{if(!S.role)$('app').innerHTML='<p class="empty">Connexion impossible pour le moment. Vérifiez la connexion internet puis rouvrez la page.</p>'},15000);
