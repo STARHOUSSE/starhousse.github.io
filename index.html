@@ -2666,7 +2666,7 @@ function vPoint(){if(!S.draft)loadDraft(new Date().getHours()<6?addD(today(),-1)
   if(!d.rest){const iv=S.inv?.[d.date];d.rest=iv?Object.fromEntries(Object.entries(iv.bt||{}).map(([k,v])=>[k,String(v)])):{}}
   invForm($('pinv'),d.date,d.rest,L,()=>{saveLocal();refreshPoint()});
   const ACTW={cw:"Star'Coiffure",jw:"Star'Game",bw:"Star'Kima (boissons)"};
-  $('app').querySelectorAll('[data-wq]').forEach(b=>b.onclick=()=>{const k=b.dataset.wq;waveModal('',`${ACTW[k]} · point du ${fdate(d.date)}`,mt=>{d[k]=String(N(d[k])+mt);(d.wpay||(d.wpay=[])).push({k,mt,at:Date.now()});const el=$('f_'+k);if(el)el.value=d[k];saveLocal();refreshPoint();$('pst').textContent=`${F(mt)} reçus par Wave, ajoutés à ${ACTW[k]}. Pensez à enregistrer le point.`})});
+  $('app').querySelectorAll('[data-wq]').forEach(b=>b.onclick=()=>{const k=b.dataset.wq;waveModal('',`${ACTW[k]} · point du ${fdate(d.date)}`,(mt,src)=>{d[k]=String(N(d[k])+mt);(d.wpay||(d.wpay=[])).push({k,mt,src,at:Date.now()});const el=$('f_'+k);if(el)el.value=d[k];saveLocal();refreshPoint();$('pst').textContent=`${F(mt)} reçus par Wave, ajoutés à ${ACTW[k]}. Pensez à enregistrer le point.`})});
   $('cr_add')&&($('cr_add').onclick=addCredit);$('psave')&&($('psave').onclick=()=>savePoint(false));$('psend')&&($('psend').onclick=()=>savePoint(true));
   if(S.pwa&&S.pwa.date===d.date&&!['valide','auto'].includes(etat(S.pts[d.date]?{...S.pts[d.date],src:'app'}:null)))$('pwa').innerHTML=`<p><a class="go" href="${waLink(S.pwa.txt)}" target="_blank" rel="noopener">Prévenir le groupe WhatsApp ›</a></p>`;
   refreshPoint()}
@@ -2690,11 +2690,14 @@ function waveModal(mt,label,onPaid){const w=document.createElement('div');w.clas
   w.innerHTML=`<div role="dialog" aria-label="Encaisser par Wave"><h3 style="margin:0">Encaisser par Wave</h3><p class="note">${esc(label)}</p>
    <label for="wq_m">Montant (F)</label><input id="wq_m" inputmode="numeric" value="${v}" style="text-align:center;font-size:20px">
    <div class="amt" id="wq_big"></div><div id="wq_qr"></div>
-   <p class="note">Le client scanne ce QR avec Wave et paie. Attendez de voir le paiement arriver sur l'application Wave avant de toucher « Payé ».</p>
-   <div class="row" style="justify-content:center"><button class="red" id="wq_ok">Payé ✓</button><button class="ghost" id="wq_no">Annuler</button></div></div>`;
+   <p class="note"><b>Client avec connexion :</b> il scanne ce QR avec Wave et paie. Attendez de voir le paiement arriver sur l'application Wave, puis touchez « Payé ».</p>
+   <div class="row" style="justify-content:center"><button class="red" id="wq_ok">Payé ✓</button></div>
+   <p class="note" style="margin-top:12px"><b>Client sans connexion :</b> encaissez ce montant avec « Scanner » dans l'application Wave marchande (QR ou carte du client), puis touchez ce bouton.</p>
+   <div class="row" style="justify-content:center"><button class="ghost" id="wq_sc">Encaissé avec Scanner (appli Wave) ✓</button></div>
+   <div class="row" style="justify-content:center;margin-top:8px"><button class="ghost sm" id="wq_no">Annuler</button></div></div>`;
   const inp=w.querySelector('#wq_m');inp.oninput=()=>{v=inp.value;draw()};draw();if(!v)inp.focus();
   w.querySelector('#wq_no').onclick=()=>w.remove();w.onclick=e=>{if(e.target===w)w.remove()};
-  w.querySelector('#wq_ok').onclick=()=>{if(!(N(v)>0)){inp.focus();return}w.remove();onPaid(Math.round(N(v)))}}
+  const done=src=>()=>{if(!(N(v)>0)){inp.focus();return}w.remove();onPaid(Math.round(N(v)),src)};w.querySelector('#wq_ok').onclick=done('qr');w.querySelector('#wq_sc').onclick=done('scan')}
 function wqBtn(k,L){return L?'':`<div class="row" style="margin-top:10px"><button type="button" class="ghost" data-wq="${k}">📱 Encaisser par Wave (QR)</button></div>`}
 function applyInv(d){const r=ventes(d.date,d.rest);d.auto=!!r;if(r){d.bt=r.bt;const x0=tot({...d,be:0,src:'app'});const th=btTheo(r.bt,d.lots);d.be=String(Math.max(0,th-N(d.bw)-x0.bc))}return r}
 function refreshPoint(){const d=S.draft;if(!d||!$('ptitle'))return;const r=$('pinv')?applyInv(d):null;const p={...d,src:'app'};const x=tot(p);
