@@ -2425,7 +2425,7 @@ var qrcode = function() {
 {
 const ACTS={c:"Star'Coiffure",j:"Star'Game",k:"Star'Kima"};
 const COL={c:'var(--s1)',j:'var(--s2)',k:'var(--s3)'};
-const CATS=['Approvisionnement boissons','Salaires','Électricité','Eau','Loyer','Taxes / redevances','Abonnement Canal+','Entretien / réparation','Équipement','Fournitures','Transport',"Main d'œuvre",'Aménagement','Autres'];
+const CATS=['Approvisionnement boissons','Salaires','Électricité','Eau','Loyer','Taxes / redevances','Abonnement Canal+','Entretien / réparation','Équipement','Fournitures','Transport',"Main d'œuvre",'Aménagement','Remboursement emprunt','Apport associé','Autres'];
 const SENS={out:'Dépense',in:"Entrée d'argent (apport, remboursement)",ew:'Dépôt espèces vers Wave',we:'Retrait Wave vers espèces'};
 const JOURS=['Dimanche','Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi'];
 const MOIS=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
@@ -2483,7 +2483,7 @@ function objJour(date){const m=date.slice(0,7),o=objMois(m);if(!o)return null;co
 
 /* ---------- navigation ---------- */
 const VIEWS_G=[['accueil','Accueil'],['point','Point du jour'],['credits','Crédits clients'],['depenses','Dépenses'],['paie','Paie des salaires'],['salhist','Historique des salaires'],['appro','Appro boissons'],['inventaire','Inventaire du soir'],['stock','Stock disponible'],['historique','Historique']];
-const VIEWS_A=[['tableau','Tableau de bord'],['controle','À valider'],['point','Point du jour'],['credits','Crédits clients'],['activite','Activités'],['depenses','Dépenses'],['paie','Paie des salaires'],['salhist','Historique des salaires'],['appro','Appro boissons'],['inventaire','Inventaire du soir'],['stock','Stock disponible'],['boissons','Boissons et marges'],['charges','Charges'],['historique','Historique'],['reglages','Réglages']];
+const VIEWS_A=[['tableau','Tableau de bord'],['controle','À valider'],['point','Point du jour'],['credits','Crédits clients'],['activite','Activités'],['compta','Compte de résultat et bilan'],['depenses','Dépenses'],['paie','Paie des salaires'],['salhist','Historique des salaires'],['appro','Appro boissons'],['inventaire','Inventaire du soir'],['stock','Stock disponible'],['boissons','Boissons et marges'],['charges','Charges'],['historique','Historique'],['reglages','Réglages']];
 const TABS_A=[['tableau','Accueil','home'],['controle','Valider','check'],['point','Point','edit'],['credits','Crédits','users']];
 const TABS_G=[['accueil','Accueil','home'],['point','Point','edit'],['credits','Crédits','users'],['depenses','Dépenses','cash']];
 const ICO={home:'<path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/>',check:'<path d="M4 12l5 5L20 6"/>',edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-4 3-6 6.5-6s6 2 6.5 6"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2 .6 3.3 2.6 3.5 6"/>',cash:'<rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>',more:'<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>'};
@@ -2502,7 +2502,7 @@ function openMore(rest){let m=$('more');if(!m){m=document.createElement('div');m
   const lb=m.querySelector('.who button');if(lb&&window.shLogout)lb.onclick=window.shLogout}
 matchMedia('(max-width:899px)').addEventListener('change',()=>S.role&&drawNav());
 addEventListener('hashchange',()=>{render()});
-function render(){if(!S.role)return;drawNav();syncEmployes();const v=cur();const fn={salhist:vSalHist,activite:vActivite,paie:vPaie,stock:vStock,appro:vAppro,inventaire:vInventaire,accueil:vAccueil,tableau:vTableau,boissons:vBoissons,controle:vControle,charges:vCharges,point:vPoint,depenses:vDepenses,credits:vCredits,historique:vHistorique,membres:vMembres,reglages:vReglages}[v];
+function render(){if(!S.role)return;drawNav();syncEmployes();const v=cur();const fn={salhist:vSalHist,activite:vActivite,compta:vCompta,paie:vPaie,stock:vStock,appro:vAppro,inventaire:vInventaire,accueil:vAccueil,tableau:vTableau,boissons:vBoissons,controle:vControle,charges:vCharges,point:vPoint,depenses:vDepenses,credits:vCredits,historique:vHistorique,membres:vMembres,reglages:vReglages}[v];
   if(v==='point'&&document.activeElement&&$('app').contains(document.activeElement)&&$('app').dataset.v==='point'){refreshPoint();return}
   if(v==='depenses'&&$('app').dataset.v==='depenses'&&document.activeElement&&$('dform')?.contains(document.activeElement)){refreshDepList();return}
   if(v==='credits'&&$('app').dataset.v==='credits'&&document.activeElement&&$('app').contains(document.activeElement)&&document.activeElement.tagName!=='BUTTON')return;
@@ -2849,6 +2849,83 @@ function vHistorique(){const m=S.month||today().slice(0,7);const P=points();cons
   $('app').innerHTML=monthSel()+`<h2>${F(T)} de recettes en ${mlab(m)}${ob?`, pour un objectif de ${F(ob)}`:''}</h2><p class="lead">Touchez un jour pour ouvrir son point. Un point validé ne peut plus être modifié.</p>
   <div class="scroll"><table class="stack"><thead><tr><th>Jour</th><th class="n">Coiffure</th><th class="n">Jeux</th><th class="n">Boissons</th><th class="n">Total</th><th class="n">Objectif</th><th>État</th></tr></thead><tbody>${rows.map(r=>{const o=objJour(r.k);return`<tr><td><a href="#point" data-d="${r.k}">${fdate(r.k)}</a></td><td class="n">${r.x?F0(r.x.c):''}</td><td class="n">${r.x?F0(r.x.j):''}</td><td class="n">${r.x?F0(r.x.k):''}</td><td class="n"><b class="${r.x&&o&&r.x.t<o.t?'neg':''}">${r.x?F0(r.x.t):''}</b></td><td class="n">${o?F0(o.t):''}</td><td>${pill(etat(r.p))}${r.p?.valide&&r.p.valideNom?`<br><small class="note">par ${esc(r.p.valideNom)}</small>`:r.p?.statut==='refuse'&&r.p.refusNom?`<br><small class="note">par ${esc(r.p.refusNom)}</small>`:''}</td></tr>`}).join('')}</tbody></table></div>`;
   bindMonth();bindDayLinks()}
+
+/* ---------- COMPTE DE RÉSULTAT ET BILAN ---------- */
+const ACOL=[['c',"Star'Coiffure"],['j',"Star'Game"],['k',"Star'Kima"],['m','Commun']];
+const IMMO={'Équipement':24,'Aménagement':24};
+const NONCH=new Set(['Salaires','Approvisionnement boissons','Équipement','Aménagement','Remboursement emprunt','Virement entre caisses']);
+function bilP(){return S.priv?.bilan||null}
+function actKey(a){a=norm(a||'');return a.includes('coif')?'c':a.includes('game')||a.includes('jeu')?'j':a.includes('kima')||a.includes('boiss')?'k':'m'}
+function salKey(s){const p=norm((s.poste||'')+' '+(s.act||''));return p.includes('coif')?'c':p.includes('jeu')||p.includes('game')?'j':p.includes('serv')||p.includes('kima')||p.includes('bar')?'k':'m'}
+function stockVal(date){const st=stockAt(date);if(!st)return null;const cost=S.priv?.couts||{};let v=0;for(const b of prix()){const q=N(st.r[b.nom]);if(q>0&&cost[b.nom])v+=q*N(cost[b.nom].casier)/pcOf(b.nom)}return v}
+function immos(){const B=bilP()||{},L=(B.immos||[]).map(x=>({...x,src:'lancement'}));for(const d of depsOk())if(IMMO[d.cat]&&(d.sens||'out')==='out')L.push({lib:d.lib||d.cat,mt:N(d.mt),date:d.date,duree:N(B.duree?.[d.cat])||IMMO[d.cat],act:actKey(d.act),cat:d.cat});return L}
+const days=(a,b)=>a>b?0:Math.round((pd(b)-pd(a))/864e5)+1;
+function amort(x,a,b){const du=N(x.duree)||24,per=N(x.mt)/(du*30.4375),fin=addD(x.date,Math.round(du*30.4375)-1);const d0=a>x.date?a:x.date,d1=b<fin?b:fin;return Math.min(N(x.mt),days(d0,d1)*per)}
+function cpteRes(a,b){const B=bilP()||{},o=B.ouverture||'2026-08-08';const z=()=>({c:0,j:0,k:0,m:0});const R={prod:{},ch:{},notes:[]};const add=(sec,lib,k,v)=>{if(!v)return;(R[sec][lib]||(R[sec][lib]=z()))[k]+=v};
+  const P=points();for(const d in P){if(d<a||d>b||!ptOk(P[d]))continue;const x=tot(P[d]);add('prod','Recettes coiffure','c',x.c);add('prod','Recettes jeux vidéo','j',x.j);add('prod','Ventes de boissons','k',x.k)}
+  for(const d of depsOk()){if(d.date<a||d.date>b)continue;const s=d.sens||'out',m=N(d.mt);
+    if(s==='in'&&d.cat==='Remboursement manquant')add('prod','Manquants remboursés',actKey(d.act),m);
+    if(s!=='out')continue;if(d.cat==='Approvisionnement boissons')add('ch','Achats de boissons','k',m);else if(!NONCH.has(d.cat))add('ch',d.cat||'Autres',actKey(d.act),m)}
+  if(B.stockInitial&&o>=a&&o<=b)add('ch','Achats de boissons','k',N(B.stockInitial));
+  if(B.fraisLancement&&o>=a&&o<=b)add('ch','Frais de lancement','m',N(B.fraisLancement));
+  const s0=a<=o?0:stockVal(addD(a,-1)),s1=stockVal(b);if(s0!==null&&s1!==null)add('ch','Variation du stock de boissons','k',s0-s1);else R.notes.push("Le stock de boissons n'était pas encore compté au début de la période : les achats de boissons sont comptés en entier, sans variation de stock.");
+  for(const s of S.priv?.salaries||[]){if(!s.nom)continue;const k=salKey(s);let v=0;for(let m=a.slice(0,7);m<=b.slice(0,7);m=addM(m,1)){const m0=m+'-01',m1=m+'-'+pad(dim(m)),d0=a>m0?a:m0,d1=b<m1?b:m1,d0o=d0>o?d0:o;const n=overlap(d0o,d1,s);if(!n)continue;v+=s.rythme==='semaine'?montantAt(s,m)*n/7:montantAt(s,m)*n/dim(m)}add('ch','Salaires',k,Math.round(v))}
+  for(const x of immos())add('ch','Amortissements (lancement, équipement, aménagement)',x.act||'m',amort(x,a,b));
+  const sum=sec=>{const t=z();for(const l in R[sec])for(const k in t)t[k]+=R[sec][l][k];return t};R.tp=sum('prod');R.tc=sum('ch');R.res={};for(const k in R.tp)R.res[k]=R.tp[k]-R.tc[k];return R}
+function creances(D){let v=0;for(const c of creditsList()){if(c.date>D)continue;v+=N(c.mt)-pays(c).filter(x=>x.date<=D).reduce((s,x)=>s+N(x.mt),0)}return Math.max(0,v)}
+function bilan(D){const B=bilP()||{},o=B.ouverture||'2026-08-08';const so=solde(D);const I=immos().filter(x=>x.date<=D);const brut=I.reduce((s,x)=>s+N(x.mt),0),am=I.reduce((s,x)=>s+amort(x,x.date,D),0);
+  const stv=stockVal(D);const cr=creances(D);
+  let sal=0;for(const x of paie(D.slice(0,7)))sal+=Math.max(0,x.reste);
+  for(const s of S.priv?.salaries||[]){if(!s.nom||s.rythme==='semaine')continue;const m=D.slice(0,7),n=overlap(m+'-01',D,s);if(n&&D<m+'-'+pad(dim(m)))sal+=Math.round(montantAt(s,m)*n/dim(m))}
+  const remb=depsOk().filter(d=>d.cat==='Remboursement emprunt'&&d.date<=D).reduce((s,d)=>s+N(d.mt),0);
+  const app=depsOk().filter(d=>(d.sens==='in')&&d.cat==='Apport associé'&&d.date<=D).reduce((s,d)=>s+N(d.mt),0);
+  const cot=(B.capital||[]).reduce((s,x)=>s+N(x.mt),0),cap=B.capitalSocial!==undefined&&B.capitalSocial!==''?Math.min(cot,N(B.capitalSocial)):cot,emp=(B.emprunts||[]).reduce((s,x)=>s+N(x.mt),0)-remb,cca=(B.cca||[]).reduce((s,x)=>s+N(x.mt),0)+app+(cot-cap);
+  const res=cpteRes(o,D);const rt=res.res.c+res.res.j+res.res.k+res.res.m;
+  const A=[['Lancement, équipement et aménagement (coût d\'origine)',brut],['− Amortissements',-am],['Caution versée',N(B.caution)],['Stock de boissons (prix d\'achat)',stv||0],['Crédits clients à encaisser',cr],['Caisse espèces',so?so.e:0],['Caisse Wave / Orange Money',so?so.w:0]];
+  const Pz=[['Capital social',cap],['Résultat cumulé depuis l\'ouverture',rt],['Comptes courants des associés (cotisations hors capital, avances)',cca],['Emprunts restant dus',emp],['Salaires restant à payer',sal]];
+  const nA=(B.capital||[]).length||1,par={};for(const x of B.capital||[])par[x.nom]=(par[x.nom]||0)+N(x.mt)-cap/nA;for(const x of B.cca||[])par[x.nom]=(par[x.nom]||0)+N(x.mt);
+  const tA=A.reduce((s,x)=>s+x[1],0),tP=Pz.reduce((s,x)=>s+x[1],0);return{par,A,P:Pz,tA,tP,ecart:tA-tP,stv,so,B}}
+function crTable(R,sel){const cols=ACOL.filter(([k])=>(sel==='all'||sel===k)&&Object.values(R.prod).concat(Object.values(R.ch)).some(r=>Math.round(r[k])));const one=sel!=='all'&&sel!=='t';const tt=r=>(one?cols:ACOL).reduce((s,[k])=>s+r[k],0);
+  const row=(l,r,cls='')=>one&&!Math.round(tt(r))&&!cls?'':`<tr class="${cls}"><td>${esc(l)}</td>${cols.map(([k])=>`<td class="n">${Math.round(r[k])?F0(r[k]):''}</td>`).join('')}<td class="n"><b>${one?'':F0(tt(r))}</b></td></tr>`;
+  const sorted=o=>Object.entries(o).sort((a,b)=>tt(b[1])-tt(a[1]));
+  return `<div class="scroll"><table><thead><tr><th></th>${cols.map(([,l])=>`<th class="n">${esc(l)}</th>`).join('')}<th class="n">${one?'':'Total'}</th></tr></thead><tbody>
+  <tr><td colspan="${cols.length+2}"><b>Produits</b></td></tr>${sorted(R.prod).map(([l,r])=>row(l,r)).join('')}${row('Total des produits',R.tp,'tot')}
+  <tr><td colspan="${cols.length+2}"><b>Charges</b></td></tr>${sorted(R.ch).map(([l,r])=>row(l,r)).join('')}${row('Total des charges',R.tc,'tot')}
+  <tr class="tot"><td><b>Résultat</b></td>${cols.map(([k])=>`<td class="n"><b class="${R.res[k]<0?'neg':'pos'}">${F0(R.res[k])}</b></td>`).join('')}<td class="n"><b class="${tt(R.res)<0?'neg':'pos'}">${one?'':F(tt(R.res))}</b></td></tr></tbody></table></div>`}
+function vCompta(){const t=today(),B=bilP();const C=S.cpt||(S.cpt={tab:'cr',a:t.slice(0,7)+'-01',b:t,d:t,col:innerWidth<700?'t':'all'});const o=B?.ouverture||'2026-08-08',oc=S.pub?.ouverture?.date||'2026-12-05';
+  const tabs=`<div class="row" style="margin-bottom:12px"><button class="sm ${C.tab==='cr'?'':'ghost'}" data-ct="cr">Compte de résultat</button><button class="sm ${C.tab==='bi'?'':'ghost'}" data-ct="bi">Bilan</button><button class="sm ${C.tab==='pa'?'':'ghost'}" data-ct="pa">Chiffres de départ</button></div>`;
+  let h='';
+  if(!B&&C.tab!=='pa')h=`<div class="check bad"><b>Les chiffres de départ (cotisations, prêts, dépenses de lancement) ne sont pas encore enregistrés.</b> <a class="go" href="#compta" data-ct="pa">Les saisir ›</a></div>`;
+  if(C.tab==='cr'){const R=cpteRes(C.a,C.b);const tr=R.res.c+R.res.j+R.res.k+R.res.m;
+    h+=`<h2>Résultat : <span class="${tr<0?'neg':'pos'}">${F(tr)}</span></h2><p class="lead">Du ${fdate(C.a)} au ${fdate(C.b)} : recettes des points validés, dépenses validées, salaires dus pour la période (même non payés), amortissements.</p>
+    <div class="row" style="align-items:end;margin-bottom:10px"><div><label for="cp_a">Du</label><input type="date" id="cp_a" value="${C.a}" min="${o}" max="${t}"></div><div><label for="cp_b">Au</label><input type="date" id="cp_b" value="${C.b}" min="${o}" max="${t}"></div><button class="sm ghost" data-cr="m">Ce mois</button><button class="sm ghost" data-cr="p">Mois dernier</button><button class="sm ghost" data-cr="o">Depuis l'ouverture</button><div><label for="cp_c">Afficher</label><select id="cp_c">${[['all','Toutes les activités'],['t','Total seulement'],...ACOL].map(([k,l])=>`<option value="${k}" ${C.col===k?'selected':''}>${esc(l)}</option>`).join('')}</select></div></div>
+    ${C.col!=='all'&&C.col!=='t'?`<h3>${esc(ACOL.find(x=>x[0]===C.col)[1])} : <span class="${R.res[C.col]<0?'neg':'pos'}">${F(R.res[C.col])}</span></h3>`:''}${crTable(R,C.col)}${C.col==='m'?'<p class="note">Commun = charges partagées par les trois activités (loyer, électricité, gérant, lancement…).</p>':''}${R.notes.map(n=>`<p class="note">${esc(n)}</p>`).join('')}<p class="note">Les achats d'équipement et d'aménagement ne sont pas des charges : ils sont amortis (coûts de lancement, équipement et aménagement sur 24 mois). Les remboursements d'emprunt et les virements entre caisses ne sont pas des charges non plus.</p>`}
+  if(C.tab==='bi'){const D=C.d<oc?oc:C.d;const X=bilan(D);const rows=L=>L.map(([l,v])=>`<tr><td>${esc(l)}</td><td class="n">${F0(v)}</td></tr>`).join('');
+    h+=`<h2>Bilan au ${fdate(D)}</h2><p class="lead">Ce que Star'Housse possède (actif) et ce qu'elle doit, y compris aux associés (passif).</p><div class="row" style="align-items:end;margin-bottom:10px"><div><label for="bi_d">Date</label><input type="date" id="bi_d" value="${D}" min="${oc}" max="${t}"></div></div>
+    <div class="grid"><div><h3>Actif</h3><table><tbody>${rows(X.A)}<tr class="tot"><td><b>Total actif</b></td><td class="n"><b>${F(X.tA)}</b></td></tr></tbody></table></div>
+    <div><h3>Passif</h3><table><tbody>${rows(X.P)}${Math.abs(X.ecart)>=1?`<tr><td>Écart à expliquer</td><td class="n ${X.ecart<0?'neg':''}">${F0(X.ecart)}</td></tr>`:''}<tr class="tot"><td><b>Total passif</b></td><td class="n"><b>${F(X.tA)}</b></td></tr></tbody></table></div></div>
+    ${Math.abs(X.ecart)>=1?`<p class="note">L'écart à expliquer vient de ce que la caisse ne retrouve pas : erreurs du cahier de caisse, dépenses ou recettes jamais saisies, salaires d'avant l'application. ${X.ecart>0?'Il y a plus d\'argent et de biens que ce que les comptes expliquent.':'Il manque de l\'argent ou des biens par rapport aux comptes.'}</p>`:''}
+    ${Object.keys(X.par).length?`<p class="note">Comptes courants : ${Object.entries(X.par).map(([n,v])=>`${esc(n)} ${F(v)}`).join(', ')}.</p>`:''}${X.stv===null?'<p class="note">Stock de boissons : pas encore d\'inventaire à cette date, compté 0.</p>':''}<p class="note">La caisse n'est suivie dans l'application que depuis le ${fdate(oc)} : le bilan commence à cette date.</p>`}
+  if(C.tab==='pa'){const b=JSON.parse(JSON.stringify(B||window.SH_BIL0||{ouverture:'2026-08-08',capital:[{nom:'Arthuro',mt:0},{nom:'VAO',mt:0}],emprunts:[],cca:[],immos:[],caution:0,stockInitial:0,fraisLancement:0}));S.cptP=b;
+    const li=(k,f)=>(b[k]||[]).map((x,i)=>`<div class="grid" style="align-items:end;margin-bottom:6px">${f.map(([p,l])=>`<div><label>${l}</label><input data-pk="${k}" data-pi="${i}" data-pf="${p}" value="${esc(x[p]??'')}" ${p==='mt'||p==='duree'?'inputmode="numeric"':p==='date'?'type="date"':''}></div>`).join('')}<div><button class="ghost sm" type="button" data-px="${k}" data-pi="${i}">Retirer</button></div></div>`).join('')+`<button class="ghost sm" type="button" data-pa="${k}">+ Ajouter</button>`;
+    h+=`<h2>Chiffres de départ</h2><p class="lead">${B?'Ce qui a financé et équipé Star\'Housse avant l\'ouverture.':'Pré-remplis depuis le classeur de comptes : vérifiez puis enregistrez.'}</p><form id="pform" class="card">
+    <div class="grid"><div><label for="pa_o">Date d'ouverture</label><input type="date" id="pa_o" value="${esc(b.ouverture||'')}"></div><div><label for="pa_c">Caution versée (F)</label><input id="pa_c" inputmode="numeric" value="${N(b.caution)}"></div><div><label for="pa_s">Stock initial de boissons (F)</label><input id="pa_s" inputmode="numeric" value="${N(b.stockInitial)}"></div><div><label for="pa_f">Frais de lancement passés en charge d'un coup (F)</label><input id="pa_f" inputmode="numeric" value="${N(b.fraisLancement)}"></div></div>
+    <h3>Cotisations versées par chaque associé</h3>${li('capital',[['nom','Associé'],['mt','Montant (F)']])}
+    <div style="margin-top:8px"><label for="pa_k">Capital social (F) : la partie des cotisations qui reste dans l'entreprise. Le reste devient un compte courant d'associé (un prêt à Star'Housse).</label><input id="pa_k" inputmode="numeric" value="${b.capitalSocial??''}" placeholder="vide = toutes les cotisations"></div>
+    <h3>Emprunts</h3>${li('emprunts',[['nom','Prêteur'],['mt','Montant (F)']])}
+    <h3>Autres avances des associés (ce que Star'Housse leur doit en plus)</h3>${li('cca',[['nom','Associé'],['mt','Montant (F)']])}
+    <h3>Coûts de lancement amortis</h3>${li('immos',[['lib','Libellé'],['mt','Montant (F)'],['date','Date'],['duree','Amorti sur (mois)']])}
+    <div class="row" style="margin-top:14px"><button class="red" type="submit">Enregistrer</button><span class="status" id="pa_st"></span></div></form>
+    <p class="note">Les remboursements d'emprunt se saisissent dans Dépenses, catégorie « Remboursement emprunt ». Un nouvel apport d'un associé : Dépenses, type « Entrée d'argent », catégorie « Apport associé ».</p>`}
+  $('app').innerHTML=tabs+h;
+  $('app').querySelectorAll('[data-ct]').forEach(x=>x.onclick=e=>{e.preventDefault();C.tab=x.dataset.ct;vCompta()});
+  const ch=(id,k)=>$(id)&&($(id).onchange=e=>{if(e.target.value){C[k]=e.target.value;vCompta()}});ch('cp_a','a');ch('cp_c','col');ch('cp_b','b');ch('bi_d','d');
+  $('app').querySelectorAll('[data-cr]').forEach(x=>x.onclick=()=>{const m=t.slice(0,7);if(x.dataset.cr==='m'){C.a=m+'-01';C.b=t}else if(x.dataset.cr==='p'){const p=addM(m,-1);C.a=p+'-01';C.b=p+'-'+pad(dim(p))}else{C.a=o;C.b=t}vCompta()});
+  if(C.tab==='pa'){const b=S.cptP;const collect=()=>{b.ouverture=$('pa_o').value;b.caution=N($('pa_c').value);b.stockInitial=N($('pa_s').value);b.fraisLancement=N($('pa_f').value);const kv=$('pa_k').value.trim();if(kv==='')delete b.capitalSocial;else b.capitalSocial=N(kv);$('app').querySelectorAll('[data-pk]').forEach(x=>{const v=x.value;b[x.dataset.pk][x.dataset.pi][x.dataset.pf]=x.dataset.pf==='mt'||x.dataset.pf==='duree'?N(v):v.trim()})};
+    $('app').querySelectorAll('[data-pa]').forEach(x=>x.onclick=()=>{collect();(b[x.dataset.pa]||(b[x.dataset.pa]=[])).push(x.dataset.pa==='immos'?{lib:'',mt:0,date:b.ouverture,duree:24}:{nom:'',mt:0});redrawP(b)});
+    $('app').querySelectorAll('[data-px]').forEach(x=>x.onclick=()=>{collect();b[x.dataset.px].splice(x.dataset.pi,1);redrawP(b)});
+    $('pform').onsubmit=async e=>{e.preventDefault();collect();for(const k of['capital','emprunts','cca','immos'])b[k]=(b[k]||[]).filter(x=>(x.nom||x.lib)&&N(x.mt));const priv={...(S.priv||{}),bilan:b};$('pa_st').textContent='Enregistrement…';try{await db.doc('prive/params').set(priv);S.priv=priv;C.tab='bi';vCompta()}catch(x){$('pa_st').textContent="L'enregistrement a échoué. Réessayez."}}}}
+function redrawP(b){const keep=S.priv?.bilan;S.priv={...S.priv,bilan:b};vCompta();S.priv={...S.priv,bilan:keep};S.cptP=b}
 
 /* ---------- OUTILS COMMUNS (stock, paie, PDF) ---------- */
 const PC0={Heineken:24,Despe:24,Guinness:24,Rhino:24,Coca:16};
