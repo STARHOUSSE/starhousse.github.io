@@ -2852,6 +2852,7 @@ function vHistorique(){const m=S.month||today().slice(0,7);const P=points();cons
 
 /* ---------- COMPTE DE RÉSULTAT ET BILAN ---------- */
 const ACOL=[['c',"Star'Coiffure"],['j',"Star'Game"],['k',"Star'Kima"],['m','Commun']];
+const DEBUT0={ismael:'2026-09-01',melissa:'2026-09-06'};
 const IMMO={'Équipement':24,'Aménagement':24};
 const NONCH=new Set(['Salaires','Approvisionnement boissons','Équipement','Aménagement','Remboursement emprunt','Virement entre caisses']);
 function bilP(){return S.priv?.bilan||null}
@@ -2869,7 +2870,7 @@ function cpteRes(a,b){const B=bilP()||{},o=B.ouverture||'2026-08-08';const z=()=
   if(B.stockInitial&&o>=a&&o<=b)add('ch','Achats de boissons','k',N(B.stockInitial));
   if(B.fraisLancement&&o>=a&&o<=b)add('ch','Frais de lancement','m',N(B.fraisLancement));
   const s0=a<=o?0:stockVal(addD(a,-1)),s1=stockVal(b);if(s0!==null&&s1!==null)add('ch','Variation du stock de boissons','k',s0-s1);else R.notes.push("Le stock de boissons n'était pas encore compté au début de la période : les achats de boissons sont comptés en entier, sans variation de stock.");
-  for(const s of S.priv?.salaries||[]){if(!s.nom)continue;const k=salKey(s);let v=0;for(let m=a.slice(0,7);m<=b.slice(0,7);m=addM(m,1)){const m0=m+'-01',m1=m+'-'+pad(dim(m)),d0=a>m0?a:m0,d1=b<m1?b:m1,d0o=d0>o?d0:o;const n=overlap(d0o,d1,s);if(!n)continue;v+=s.rythme==='semaine'?montantAt(s,m)*n/7:montantAt(s,m)*n/dim(m)}add('ch','Salaires',k,Math.round(v))}
+  for(const s0 of S.priv?.salaries||[]){if(!s0.nom)continue;const s={...s0,debut:s0.debut||DEBUT0[norm(s0.nom)]};const k=salKey(s);let v=0;for(let m=a.slice(0,7);m<=b.slice(0,7);m=addM(m,1)){const m0=m+'-01',m1=m+'-'+pad(dim(m)),d0=a>m0?a:m0,d1=b<m1?b:m1,d0o=d0>o?d0:o;const n=overlap(d0o,d1,s);if(!n)continue;v+=s.rythme==='semaine'?montantAt(s,m)*n/7:montantAt(s,m)*n/dim(m)}add('ch','Salaires',k,Math.round(v))}
   for(const x of immos())add('ch','Amortissements (lancement, équipement, aménagement)',x.act||'m',amort(x,a,b));
   const sum=sec=>{const t=z();for(const l in R[sec])for(const k in t)t[k]+=R[sec][l][k];return t};R.tp=sum('prod');R.tc=sum('ch');R.res={};for(const k in R.tp)R.res[k]=R.tp[k]-R.tc[k];return R}
 function creances(D){let v=0;for(const c of creditsList()){if(c.date>D)continue;v+=N(c.mt)-pays(c).filter(x=>x.date<=D).reduce((s,x)=>s+N(x.mt),0)}return Math.max(0,v)}
