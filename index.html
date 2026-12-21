@@ -2877,6 +2877,10 @@ function cpteRes(a,b){const B=bilP()||{},o=B.ouverture||'2026-08-08';const z=()=
   for(const x of immos())add('ch','Amortissements (lancement, équipement, aménagement)',x.act||'m',amort(x,a,b));
   const sum=sec=>{const t=z();for(const l in R[sec])for(const k in t)t[k]+=R[sec][l][k];return t};R.tp=sum('prod');R.tc=sum('ch');R.res={};for(const k in R.tp)R.res[k]=R.tp[k]-R.tc[k];return R}
 function creances(D){let v=0;for(const c of creditsList()){if(c.date>D)continue;v+=N(c.mt)-pays(c).filter(x=>x.date<=D).reduce((s,x)=>s+N(x.mt),0)}return Math.max(0,v)}
+function salAccr(s,a,b){if(a>b)return 0;let v=0;for(let m=a.slice(0,7);m<=b.slice(0,7);m=addM(m,1)){const m0=m+'-01',m1=m+'-'+pad(dim(m)),d0=a>m0?a:m0,d1=b<m1?b:m1,n=overlap(d0,d1,s);if(n)v+=s.rythme==='semaine'?montantAt(s,m)*n/7:montantAt(s,m)*n/dim(m)}return v}
+function salDette(s0,D){const s={...s0,debut:s0.debut||DEBUT0[norm(s0.nom)]};const so=soldeOf(s);const start=/^\d{4}-\d{2}$/.test(so.p)?addM(so.p,1)+'-01':addD(so.p,1);
+  const pay=salDeps().filter(d=>norm(salOf(d))===norm(s.nom)&&d.statut!=='refusee'&&d.statut!=='demande');const sum=(a,b)=>pay.filter(d=>d.date>a&&d.date<=b).reduce((t,d)=>t+N(d.mt),0);
+  return D>=start?salAccr(s,start,D)-sum(so.d,D)+(D<so.d?sum(D,so.d):0):-salAccr(s,addD(D,1),addD(start,-1))+(D<so.d?sum(D,so.d):0)-(D>so.d?sum(so.d,D):0)}
 function soldeDet(D){const o=S.pub?.ouverture;const e=[],w=[];if(!o)return{e,w};e.push([`Caisse de départ au ${fdate(o.date)}`,N(o.esp)]);w.push([`Caisse de départ au ${fdate(o.date)}`,N(o.wave)]);const P=points();let re=0,rw=0,ce=0,cw=0;const de={},dw={};
   for(const k in P){if(k<=o.date||k>D||!ptOk(P[k]))continue;const p=P[k];re+=N(p.ce)+N(p.je)+N(p.be)+N(p.cre);rw+=N(p.cw)+N(p.jw)+N(p.bw)+N(p.crw)}
   for(const c of creditsList())for(const x of pays(c)){if(x.date<=o.date||x.date>D||!(x.ok||ptOk(P[x.date])))continue;x.mode==='wave'?cw+=N(x.mt):ce+=N(x.mt)}
@@ -2886,8 +2890,7 @@ function soldeDet(D){const o=S.pub?.ouverture;const e=[],w=[];if(!o)return{e,w};
   for(const[k,v]of Object.entries(de).sort((a,b)=>a[1]-b[1]))e.push([k,v]);for(const[k,v]of Object.entries(dw).sort((a,b)=>a[1]-b[1]))w.push([k,v]);return{e,w}}
 function bilan(D){const B=bilP()||{},o=B.ouverture||'2026-08-08';const so=solde(D);const I=immos().filter(x=>x.date<=D);const brut=I.reduce((s,x)=>s+N(x.mt),0),am=I.reduce((s,x)=>s+amort(x,x.date,D),0);
   const stv=stockVal(D);const cr=creances(D);
-  let sal=0;const salD={};for(const x of paie(D.slice(0,7))){const v=Math.max(0,x.reste);sal+=v;if(v)salD[x.nom]=(salD[x.nom]||0)+v}
-  for(const s of S.priv?.salaries||[]){if(!s.nom||s.rythme==='semaine')continue;const m=D.slice(0,7),n=overlap(m+'-01',D,s);if(n&&D<m+'-'+pad(dim(m))){const v=Math.round(montantAt(s,m)*n/dim(m));sal+=v;salD[s.nom+` (${n} j de ${MOIS[Number(m.slice(5))-1]}, pas encore dû)`]=v}}
+  let sal=0;const salD={};for(const s0 of S.priv?.salaries||[]){if(!s0.nom)continue;const v=Math.round(salDette(s0,D));sal+=v;if(v)salD[s0.nom]=v}
   const remb=depsOk().filter(d=>d.cat==='Remboursement emprunt'&&d.date<=D).reduce((s,d)=>s+N(d.mt),0);
   const app=depsOk().filter(d=>(d.sens==='in')&&d.cat==='Apport associé'&&d.date<=D).reduce((s,d)=>s+N(d.mt),0);
   const cot=(B.capital||[]).reduce((s,x)=>s+N(x.mt),0),cap=B.capitalSocial!==undefined&&B.capitalSocial!==''?Math.min(cot,N(B.capitalSocial)):cot,emp=(B.emprunts||[]).reduce((s,x)=>s+N(x.mt),0)-remb,cca=(B.cca||[]).reduce((s,x)=>s+N(x.mt),0)+app+(cot-cap);
@@ -2897,7 +2900,7 @@ function bilan(D){const B=bilP()||{},o=B.ouverture||'2026-08-08';const so=solde(
   const crD={};for(const c of creditsList()){if(c.date>D)continue;const r=N(c.mt)-pays(c).filter(x=>x.date<=D).reduce((s,x)=>s+N(x.mt),0);if(r>0)crD[c.client||'?']=(crD[c.client||'?']||0)+r}
   const sd=soldeDet(D),rl=t=>Object.entries(t).filter(x=>Math.round(x[1])),sumL=o2=>Object.entries(o2).map(([l,r])=>[l,r.c+r.j+r.k+r.m]).filter(x=>Math.round(x[1])).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]));
   const A=[['Lancement, équipement et aménagement (coût d\'origine)',brut,I.map(x=>[`${x.lib} (${fdate(x.date)}, sur ${N(x.duree)||24} mois)`,N(x.mt)])],['− Amortissements',-am,I.map(x=>[`${x.lib} : ${Math.round(amort(x,x.date,D)/N(x.mt)*100)} % amorti`,-amort(x,x.date,D)])],['Caution versée',N(B.caution)],['Stock de boissons (prix d\'achat)',stv||0,stD],['Crédits clients à encaisser',cr,rl(crD)],['Caisse espèces',so?so.e:0,sd.e],['Caisse Wave / Orange Money',so?so.w:0,sd.w]];
-  const Pz=[['Capital social',cap,(B.capital||[]).map(x=>[x.nom,cap/nA])],['Résultat cumulé depuis l\'ouverture',rt,[...sumL(res.prod),...sumL(res.ch).map(([l,v])=>[l,-v])]],['Comptes courants des associés (cotisations hors capital, avances)',cca,rl(par)],['Emprunts restant dus',emp,[...(B.emprunts||[]).map(x=>[x.nom,N(x.mt)]),...(remb?[['Déjà remboursé',-remb]]:[])]],['Salaires restant à payer',sal,rl(salD)]];
+  const Pz=[['Capital social',cap,(B.capital||[]).map(x=>[x.nom,cap/nA])],['Résultat cumulé depuis l\'ouverture',rt,[...sumL(res.prod),...sumL(res.ch).map(([l,v])=>[l,-v])]],['Comptes courants des associés (cotisations hors capital, avances)',cca,rl(par)],['Emprunts restant dus',emp,[...(B.emprunts||[]).map(x=>[x.nom,N(x.mt)]),...(remb?[['Déjà remboursé',-remb]]:[])]],['Salaires restant à payer (avances si négatif)',sal,rl(salD)]];
   const tA=A.reduce((s,x)=>s+x[1],0),tP=Pz.reduce((s,x)=>s+x[1],0);return{par,A,P:Pz,tA,tP,ecart:tA-tP,stv,so,B}}
 function crTable(R,sel){const cols=ACOL.filter(([k])=>(sel==='all'||sel===k)&&Object.values(R.prod).concat(Object.values(R.ch)).some(r=>Math.round(r[k])));const one=sel!=='all'&&sel!=='t';const tt=r=>(one?cols:ACOL).reduce((s,[k])=>s+r[k],0);
   const row=(l,r,cls='')=>one&&!Math.round(tt(r))&&!cls?'':`<tr class="${cls}"><td>${esc(l)}</td>${cols.map(([k])=>`<td class="n">${Math.round(r[k])?F0(r[k]):''}</td>`).join('')}<td class="n"><b>${one?'':F0(tt(r))}</b></td></tr>`;
